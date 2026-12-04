@@ -905,7 +905,7 @@ input:disabled {
   flex-direction: column;
   transform: translateX(100%);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease;
-  overflow-y: auto;
+  overflow: hidden;
 }
 @media (max-width: 768px) {
   .drawer-content {
@@ -923,6 +923,7 @@ input:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 .drawer-header h3 {
   font-size: 17px;
@@ -951,6 +952,7 @@ input:disabled {
   justify-content: flex-end;
   gap: 12px;
   background: var(--bg-sidebar);
+  flex-shrink: 0;
 }
 .form-field {
   margin-bottom: 20px;
