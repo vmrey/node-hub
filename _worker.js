@@ -1,21 +1,24 @@
-var Gt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",qt=(e="")=>{let t=String(e).trim();if(!t)return{cipherMap:Gt,xorKey:88};let o=Gt.split(""),n=2166136261;for(let i=0;i<t.length;i++)n^=t.charCodeAt(i),n=Math.imul(n,16777619)>>>0;let a=n&255,s=()=>{n=n+1831565813>>>0;let i=Math.imul(n^n>>>15,1|n);return i=i+Math.imul(i^i>>>7,61|i)^i,((i^i>>>14)>>>0)/4294967296};for(let i=o.length-1;i>0;i--){let r=Math.floor(s()*(i+1)),d=o[i];o[i]=o[r],o[r]=d}return{cipherMap:o.join(""),xorKey:a}},We=e=>{let t=[];for(let o=0;o<e.length;o++){let n=e.charCodeAt(o);if(n>=55296&&n<=56319){let a=e.charCodeAt(++o);n=(n-55296)*1024+(a-56320)+65536}n<128?t.push(n):n<2048?t.push(192|n>>6,128|n&63):n<65536?t.push(224|n>>12,128|n>>6&63,128|n&63):t.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|n&63)}return t},He=e=>{let t=[],o=0;for(;o<e.length;){let n=e[o],a,s;if(n<128)a=n,s=0;else if((n&224)===192)a=n&31,s=1;else if((n&240)===224)a=n&15,s=2;else if((n&248)===240)a=n&7,s=3;else{t.push(""),o++;continue}if(o+s>=e.length){t.push("");break}for(let i=0;i<s;i++)a=a<<6|e[++o]&63;o++,a>65535?(a-=65536,t.push(String.fromCharCode(55296|a>>10,56320|a&1023))):t.push(String.fromCharCode(a))}return t.join("")},Je=(e,t)=>{let o="";for(let n=0;n<e.length;n+=3){let a=e[n],s=n+1<e.length?e[n+1]:0,i=n+2<e.length?e[n+2]:0;o+=t[a>>2],o+=t[(a&3)<<4|s>>4],o+=n+1<e.length?t[(s&15)<<2|i>>6]:"=",o+=n+2<e.length?t[i&63]:"="}return o},Ke=(e,t)=>{if(!e)return null;let o=String(e).trim();for(;o.endsWith("=");)o=o.slice(0,-1);if(!o)return null;let n=[],a=0,s=0;for(let i=0;i<o.length;i++){let r=t.indexOf(o[i]);if(r<0)return null;a=(a<<6|r)&4294967295,s+=6,s>=8&&(s-=8,n.push(a>>s&255))}return n},M=(e,t="")=>{if(!e)return"";let{cipherMap:o,xorKey:n}=qt(t),a=We(e);for(let s=0;s<a.length;s++)a[s]=(a[s]^n+s&255)&255;return Je(a,o)},V=(e,t="")=>{if(!e)return"";let{cipherMap:o,xorKey:n}=qt(t),a=Ke(e,o);if(!a)return"";let s=[];for(let i=0;i<a.length;i++)s.push((a[i]^n+i&255)&255);return He(s)};function mt(e){let t=new TextEncoder().encode(e),o="";for(let n=0;n<t.byteLength;n++)o+=String.fromCharCode(t[n]);return btoa(o)}function tt(e){if(!e||typeof e!="string")return"";try{let t=e.trim().replace(/\s+/g,"");for(t=t.replace(/-/g,"+").replace(/_/g,"/");t.length%4;)t+="=";let o=atob(t),n=new Uint8Array(o.length);for(let a=0;a<o.length;a++)n[a]=o.charCodeAt(a);return new TextDecoder().decode(n)}catch{return""}}function Ct(e){if(!e||typeof e!="string")return"";try{return decodeURIComponent(e)}catch{return e}}function ht(e){if(!e||typeof e!="string")return!1;let t=e.trim().replace(/^\[|\]$/g,"");return!!(/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})$/.test(t)||(t.match(/:/g)||[]).length>=2)}function Ut(e){if(!e||typeof e!="string")return"";let t=e.trim();return t.startsWith("[")&&t.endsWith("]")?t:(t.match(/:/g)||[]).length>=2?`[${t}]`:t}function Yt(e){let t=(e||"").trim();return t.includes("/")&&(t=t.split("/")[0].trim()),t.endsWith("::")?`${t}1`:t.endsWith("::0")?t.slice(0,-3)+"::1":t.endsWith(":0")?t.slice(0,-2)+":1":t}function Xt(e,t=""){let o=String(e||"").trim().replace(/^["']|["']$/g,"").trim();if(!o)return null;let n=t?String(t).trim():"";if(o.startsWith("[")){let r=o.match(/^\[([^\]]+)\](?::(\d+))?$/);if(r){let d=r[1].trim();return r[2]&&(n=r[2]),d.includes("/")&&(d=Yt(d)),{host:`[${d}]`,port:n}}}let a=o.match(/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})\/(\d{1,2})(?::(\d+))?$/);if(a){let r=a[1];return a[3]&&(n=a[3]),r=r.replace(/\.0$/,".1"),{host:r,port:n}}if(o.includes(":")&&o.includes("/")){let r=o.match(/^([a-fA-F0-9:]+)\/(\d{1,3})(?::(\d+))?$/);if(r){let d=r[1];return r[3]&&(n=r[3]),d=Yt(d),{host:`[${d}]`,port:n}}}let s=o.match(/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})(?::(\d+))?$/);if(s)return s[2]&&(n=s[2]),{host:s[1],port:n};if((o.match(/:/g)||[]).length>=2)return{host:`[${o}]`,port:n};let i=o.match(/^([a-zA-Z0-9.-]+)(?::(\d+))?$/);return i?(i[2]&&(n=i[2]),{host:i[1],port:n}):{host:o.split(":")[0].trim(),port:n}}function Pt(e){if(!e)return!1;let t=e.trim().toLowerCase();return t==="127.0.0.1"||t==="::1"||t==="localhost"||t.startsWith("127.")}function st(e,t){if(!e||!Array.isArray(t)||t.length===0)return!1;let o=e.trim();for(let n of t){let a=String(n).trim();if(a)try{if(Ge(o,a))return!0}catch{if(o.toLowerCase()===a.toLowerCase())return!0}}return!1}function Zt(e){let t=e.split(".").map(o=>parseInt(o,10));return t.length!==4||t.some(o=>isNaN(o)||o<0||o>255)?null:(t[0]<<24>>>0)+(t[1]<<16)+(t[2]<<8)+t[3]}function Ge(e,t){if(!t.includes("/"))return e.toLowerCase()===t.toLowerCase();let[o,n]=t.split("/"),a=parseInt(n,10);if(isNaN(a))return!1;let s=Zt(e),i=Zt(o);if(s!==null&&i!==null){if(a<=0)return!0;if(a>32)return!1;let r=a===32?4294967295:~((1<<32-a)-1)>>>0;return(s&r)===(i&r)}if(e.includes(":")&&o.includes(":")){let r=e.toLowerCase(),d=o.toLowerCase();if(a<=64&&r.startsWith(d.replace(/::?$/,"")))return!0}return!1}var Qt=[{id:"cf_v4",name:"CF \u5B98\u65B9 IPv4",url:"https://www.cloudflare.com/ips-v4/",enabled:!0},{id:"cf_v6",name:"CF \u5B98\u65B9 IPv6",url:"https://www.cloudflare.com/ips-v6/",enabled:!0},{id:"cf_api",name:"CF \u5B98\u65B9\u63A5\u53E3",url:"https://api.cloudflare.com/client/v4/ips",enabled:!0},{id:"cmcc",name:"\u4E2D\u56FD\u79FB\u52A8 (CMCC)",url:"https://cf.090227.xyz/cmcc?ips=10",enabled:!0},{id:"cu",name:"\u4E2D\u56FD\u8054\u901A (CU)",url:"https://cf.090227.xyz/cu?ips=10",enabled:!0},{id:"ct",name:"\u4E2D\u56FD\u7535\u4FE1 (CT)",url:"https://cf.090227.xyz/ct?ips=10",enabled:!0}],et=null;async function P(e){if(et)return et;if(e.CIPHER_KEY&&e.CIPHER_KEY.trim())return et=e.CIPHER_KEY.trim(),et;let t=S(e);if(t)try{let s=await t.get("sys_cipher_key");if(s&&s.trim()&&s.trim().length>=16)return et=s.trim(),et}catch(s){console.error("Failed to read sys_cipher_key from KV",s)}let o=new Uint8Array(1);crypto.getRandomValues(o);let n=64+o[0]%65,a=ut(n);if(t)try{await t.put("sys_cipher_key",a)}catch(s){console.error("Failed to save auto-generated sys_cipher_key to KV",s)}return et=a,et}async function te(e){let t=new TextEncoder().encode(e),o=await crypto.subtle.digest("SHA-256",t);return Array.from(new Uint8Array(o)).map(a=>a.toString(16).padStart(2,"0")).join("")}function ee(e,t){let o=e.headers.get("Cookie");if(!o)return null;let n=o.split(";").map(a=>a.trim());for(let a of n)if(a.startsWith(t+"="))return decodeURIComponent(a.substring(t.length+1));return null}function S(e){return e.KV||null}async function oe(e){let t=S(e);if(t)try{let o=await t.get("custom_base_vless");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a&&a.trim())return a.trim();if(o.trim().startsWith("vless://"))return o.trim()}}catch(o){console.error("Failed to read custom_base_vless from KV",o)}return e.BASE_VLESS||""}async function ne(e){let t=S(e);if(t)try{let o=await t.get("custom_sources");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n),s=null;if(a)try{s=JSON.parse(a)}catch{}if(!s&&(o.startsWith("[")||o.startsWith("{")))try{s=JSON.parse(o)}catch{}if(s&&Array.isArray(s)&&s.length>0)return!s.some(r=>r&&r.url&&(r.url.includes("ips-v4")||r.url.includes("ips-v6")||r.url.includes("client/v4/ips")))&&s.length===3&&s.every(r=>["cmcc","cu","ct"].includes(r.id))?Qt:s}}catch(o){console.error("Failed to read from KV",o)}return Qt}async function St(e,t){let o=S(e);if(o){let n=await P(e),a=JSON.stringify(t),s=M(a,n);await o.put("custom_sources",s)}}async function ae(e){let t=S(e);if(t)try{let o=await t.get("custom_plain_groups");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a)try{let s=JSON.parse(a);if(Array.isArray(s))return s}catch{}}}catch(o){console.error("Failed to read custom_plain_groups from KV",o)}return[]}async function dt(e,t){let o=S(e);if(o){let n=await P(e),a=JSON.stringify(t),s=M(a,n);await o.put("custom_plain_groups",s)}}async function se(e){let t=S(e);if(t)try{let o=await t.get("custom_cf_groups");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a)try{let s=JSON.parse(a);if(Array.isArray(s))return s}catch{}}}catch(o){console.error("Failed to read custom_cf_groups from KV",o)}return[]}async function pt(e,t){let o=S(e);if(o){let n=await P(e),a=JSON.stringify(t),s=M(a,n);await o.put("custom_cf_groups",s)}}function ut(e=12,t=null){let o="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",n;if(t===null)n=e;else{let i=Math.min(e,t),r=Math.max(e,t),d=new Uint8Array(1);crypto.getRandomValues(d),n=i+d[0]%(r-i+1)}let a=new Uint8Array(n);crypto.getRandomValues(a);let s="";for(let i=0;i<n;i++)s+=o[a[i]%o.length];return s}async function ie(e){let t=S(e);if(t)try{let n=await t.get("custom_token");if(n!=null){let a=await P(e),s=V(n.trim(),a);if(typeof s=="string")return s.trim()}}catch(n){console.error("Failed to read custom_token from KV",n)}if(e.TOKEN&&e.TOKEN.trim())return e.TOKEN.trim();let o=ut(12,33);if(t)try{await _t(e,o)}catch{}return o}async function _t(e,t){let o=S(e);if(o){let n=await P(e),a=t==null?"":String(t).trim(),s=M(a,n);await o.put("custom_token",s)}}async function re(e){let t=S(e);if(t)try{let o=await t.get("custom_allowed_countries");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s.map(i=>String(i).trim().toUpperCase()).filter(Boolean)}}}catch(o){console.error("Failed to read custom_allowed_countries from KV",o)}return e.ALLOWED_COUNTRIES&&e.ALLOWED_COUNTRIES.trim()?e.ALLOWED_COUNTRIES.split(",").map(o=>o.trim().toUpperCase()).filter(Boolean):[]}async function ce(e,t){let o=S(e);if(o){let n=await P(e),a=Array.isArray(t)?t.map(i=>String(i).trim().toUpperCase()).filter(Boolean):typeof t=="string"?t.split(",").map(i=>i.trim().toUpperCase()).filter(Boolean):[],s=M(JSON.stringify(a),n);await o.put("custom_allowed_countries",s)}}async function le(e){let t=S(e);if(t)try{let o=await t.get("custom_proxy_client_only");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a!=null)return a==="true"||a===!0}}catch(o){console.error("Failed to read custom_proxy_client_only from KV",o)}return e.PROXY_CLIENT_ONLY!==void 0&&e.PROXY_CLIENT_ONLY!==null&&e.PROXY_CLIENT_ONLY!==""?String(e.PROXY_CLIENT_ONLY).toLowerCase()==="true":!0}async function de(e,t){let o=S(e);if(o){let n=await P(e),s=M(t===!0||t==="true"?"true":"false",n);await o.put("custom_proxy_client_only",s)}}async function bt(e){let t=S(e);if(t)try{let o=await t.get("blocked_ips");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s}}}catch(o){console.error("Failed to read blocked_ips from KV",o)}return[]}async function it(e,t){let o=S(e);if(o){let n=await P(e),a=JSON.stringify(t),s=M(a,n);await o.put("blocked_ips",s)}}async function pe(e){let t=S(e);if(t)try{let o=await t.get("whitelist_ips");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s}}}catch(o){console.error("Failed to read whitelist_ips from KV",o)}return[]}async function ue(e,t){let o=S(e);if(o){let n=await P(e),a=JSON.stringify(t),s=M(a,n);await o.put("whitelist_ips",s)}}async function Bt(e){let t=S(e);if(t)try{let o=await t.get("access_logs");if(o&&o.trim()){let n=await P(e),a=V(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s}}}catch(o){console.error("Failed to read access_logs from KV",o)}return[]}async function j(e,t){let o=S(e);if(o)try{let n=await Bt(e),a=[t,...n].slice(0,100),s=await P(e),i=M(JSON.stringify(a),s);await o.put("access_logs",i)}catch(n){console.error("Failed to record access log in KV",n)}}async function fe(e,t){let o=S(e);if(o)try{let n=await P(e),a=M(JSON.stringify(t.slice(0,100)),n);await o.put("access_logs",a)}catch(n){console.error("Failed to save access logs to KV",n)}}async function ge(e){let t=S(e);if(t)try{await t.delete("access_logs")}catch{}}async function Et(e,t){let o=S(e);if(!o||!t)return{count:0,lockUntil:0,lockSeconds:0};try{let n="login_fail_"+t.trim(),a=await o.get(n);if(a){let s=await P(e),i=V(a.trim(),s)||a.trim(),r=null;try{r=JSON.parse(i)}catch{let d=parseInt(i,10);isNaN(d)||(r={count:d,lockUntil:0})}if(r&&typeof r.count=="number"){let d=Date.now(),f=Number(r.lockUntil||0),b=f>d?Math.ceil((f-d)/1e3):0;return{count:r.count,lockUntil:f,lockSeconds:b}}}}catch(n){console.error("Failed to read login_fail count from KV",n)}return{count:0,lockUntil:0,lockSeconds:0}}async function me(e,t){let o=S(e);if(!o||!t)return{count:1,lockUntil:0,lockSeconds:0};try{let a=(await Et(e,t)).count+1,s=0,i=0;a>=3&&(s=60*Math.pow(2,a-3),i=Date.now()+s*1e3);let r={count:a,lockUntil:i},d="login_fail_"+t.trim(),f=await P(e),b=M(JSON.stringify(r),f),l=Math.max(86400,s+3600);return await o.put(d,b,{expirationTtl:l}),{count:a,lockUntil:i,lockSeconds:s}}catch(n){console.error("Failed to update login_fail in KV",n)}return{count:1,lockUntil:0,lockSeconds:0}}async function Ot(e,t){let o=S(e);if(!(!o||!t))try{let n="login_fail_"+t.trim();await o.delete(n)}catch{}}var qe=600*1e3;async function he(e,t){let o=await P(e),n=Date.now()+qe;return M(`${t}:${n}`,o)}async function be(e,t,o,n){if(!S(e)||!n||!t||!t.trim())return!1;try{let a=await P(e),s=V(t.trim(),a);if(!s||!s.includes(":"))return s===o;let[i,r]=s.split(":"),d=parseInt(r,10);return Date.now()>d?!1:i===o}catch{return!1}}async function ye(e,t){let o=S(e);if(!o||!t)return 1;try{let n="sub_fail_"+t.trim(),a=await o.get(n),s=0;if(a){let d=await P(e),f=V(a.trim(),d);s=parseInt(f,10)||0}s+=1;let i=await P(e),r=M(String(s),i);return await o.put(n,r,{expirationTtl:3600}),s}catch{return 1}}async function Mt(e,t){let o=S(e);if(!(!o||!t))try{await o.delete("sub_fail_"+t.trim())}catch{}}async function Vt(e){let t=(e.TG_BOT_TOKEN||"").trim(),o=(e.TG_CHAT_ID||"").trim(),n=(e.TG_API_HOST||"").trim().replace(/\/+$/,"")||"https://api.telegram.org",a=e.TG_NOTIFY_ENABLED!==void 0&&e.TG_NOTIFY_ENABLED!==null&&e.TG_NOTIFY_ENABLED!==""?String(e.TG_NOTIFY_ENABLED).toLowerCase()==="true":!1,s=S(e);if(s)try{let i=await s.get("custom_tg_config");if(i&&i.trim()){let r=await P(e),d=V(i.trim(),r);if(d){let f=JSON.parse(d);f&&typeof f=="object"&&(f.token!==void 0&&(t=String(f.token).trim()),f.chatId!==void 0&&(o=String(f.chatId).trim()),f.apiHost!==void 0&&String(f.apiHost).trim()&&(n=String(f.apiHost).trim().replace(/\/+$/,"")),f.enabled!==void 0&&(a=f.enabled===!0||f.enabled==="true"))}}}catch(i){console.error("Failed to read custom_tg_config from KV",i)}return{token:t,chatId:o,apiHost:n,enabled:a}}function we(e){if(!e)return"";let t=String(e).trim();return t.toLowerCase().startsWith("bot")&&(t=t.slice(3).trim()),t}function xe(e){if(!e)return"";let t=String(e).trim(),o=t.match(/t\.me\/c\/(\d+)/i);if(o)return`-100${o[1]}`;let n=t.match(/t\.me\/([a-zA-Z0-9_]+)/i);return n&&!["c","joinchat","addstickers"].includes(n[1].toLowerCase())?`@${n[1]}`:t}async function ve(e,t){let o=S(e);if(o){let n=await P(e),a={token:we(t.token),chatId:xe(t.chatId),apiHost:(t.apiHost||"").trim().replace(/\/+$/,"")||"https://api.telegram.org",enabled:t.enabled===!0||t.enabled==="true"},s=M(JSON.stringify(a),n);await o.put("custom_tg_config",s)}}async function jt(e,t,o=null){try{let n=o||await Vt(e);if(!n.enabled&&!o?.force)return{success:!1,error:"Telegram \u901A\u77E5\u63A8\u9001\u672A\u5F00\u542F"};let a=we(n.token),s=xe(n.chatId);if(!a||!s)return{success:!1,error:"Bot Token \u6216 Chat ID \u4E3A\u7A7A"};let r=`${(n.apiHost||"https://api.telegram.org").replace(/\/+$/,"")}/bot${a}/sendMessage`,d=await fetch(r,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:s,text:t,parse_mode:"HTML",disable_web_page_preview:!0})}),f=await d.text().catch(()=>""),b=null;try{b=JSON.parse(f)}catch{}if(!d.ok||b&&!b.ok){let l=b?.description||f||`HTTP ${d.status}`;return{success:!1,error:`TG API \u54CD\u5E94\u9519\u8BEF [HTTP ${d.status}]: ${l}`}}return{success:!0,chat:b?.result?.chat||null,messageId:b?.result?.message_id||null}}catch(n){return{success:!1,error:`\u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25: ${n.message}`}}}var ke="23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";function Ye(e=4){let t="",o=new Uint8Array(e);crypto.getRandomValues(o);for(let n=0;n<e;n++)t+=ke[o[n]%ke.length];return t}function Ze(e){let n=e.split(""),a="",s=["#94a3b8","#cbd5e1","#64748b","#0284c7","#8b5cf6"];for(let l=0;l<3;l++){let m=Math.floor(Math.random()*20),y=Math.floor(Math.random()*42),g=120-Math.floor(Math.random()*20),B=Math.floor(Math.random()*42),v=120/2+(Math.random()*40-20),D=Math.floor(Math.random()*42),T=s[l%s.length];a+=`<path d="M ${m} ${y} Q ${v} ${D} ${g} ${B}" stroke="${T}" stroke-width="1.5" fill="none" opacity="0.65"/>`}let i="";for(let l=0;l<20;l++){let m=Math.floor(Math.random()*120),y=Math.floor(Math.random()*42),g=(Math.random()*1.5+.5).toFixed(1);i+=`<circle cx="${m}" cy="${y}" r="${g}" fill="#94a3b8" opacity="0.5"/>`}let r=["#0f172a","#0369a1","#4338ca","#6d28d9","#b91c1c","#047857"],d="",f=120/(n.length+1);n.forEach((l,m)=>{let y=Math.floor((m+.8)*f),g=28+Math.floor(Math.random()*6-3),B=Math.floor(Math.random()*36-18),v=r[(m+Math.floor(Math.random()*r.length))%r.length],D=22+Math.floor(Math.random()*4);d+=`<text x="${y}" y="${g}" font-family="monospace, Arial" font-size="${D}" font-weight="bold" fill="${v}" transform="rotate(${B}, ${y}, ${g})">${l}</text>`});let b=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="42" viewBox="0 0 120 42" style="border-radius: 6px; background: #f8fafc; border: 1px solid #cbd5e1; cursor: pointer; user-select: none;">
+var Xt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",Qt=(e="")=>{let t=String(e).trim();if(!t)return{cipherMap:Xt,xorKey:88};let o=Xt.split(""),n=2166136261;for(let i=0;i<t.length;i++)n^=t.charCodeAt(i),n=Math.imul(n,16777619)>>>0;let a=n&255,s=()=>{n=n+1831565813>>>0;let i=Math.imul(n^n>>>15,1|n);return i=i+Math.imul(i^i>>>7,61|i)^i,((i^i>>>14)>>>0)/4294967296};for(let i=o.length-1;i>0;i--){let c=Math.floor(s()*(i+1)),d=o[i];o[i]=o[c],o[c]=d}return{cipherMap:o.join(""),xorKey:a}},Ze=e=>{let t=[];for(let o=0;o<e.length;o++){let n=e.charCodeAt(o);if(n>=55296&&n<=56319){let a=e.charCodeAt(++o);n=(n-55296)*1024+(a-56320)+65536}n<128?t.push(n):n<2048?t.push(192|n>>6,128|n&63):n<65536?t.push(224|n>>12,128|n>>6&63,128|n&63):t.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|n&63)}return t},Ye=e=>{let t=[],o=0;for(;o<e.length;){let n=e[o],a,s;if(n<128)a=n,s=0;else if((n&224)===192)a=n&31,s=1;else if((n&240)===224)a=n&15,s=2;else if((n&248)===240)a=n&7,s=3;else{t.push(""),o++;continue}if(o+s>=e.length){t.push("");break}for(let i=0;i<s;i++)a=a<<6|e[++o]&63;o++,a>65535?(a-=65536,t.push(String.fromCharCode(55296|a>>10,56320|a&1023))):t.push(String.fromCharCode(a))}return t.join("")},Xe=(e,t)=>{let o="";for(let n=0;n<e.length;n+=3){let a=e[n],s=n+1<e.length?e[n+1]:0,i=n+2<e.length?e[n+2]:0;o+=t[a>>2],o+=t[(a&3)<<4|s>>4],o+=n+1<e.length?t[(s&15)<<2|i>>6]:"=",o+=n+2<e.length?t[i&63]:"="}return o},Qe=(e,t)=>{if(!e)return null;let o=String(e).trim();for(;o.endsWith("=");)o=o.slice(0,-1);if(!o)return null;let n=[],a=0,s=0;for(let i=0;i<o.length;i++){let c=t.indexOf(o[i]);if(c<0)return null;a=(a<<6|c)&4294967295,s+=6,s>=8&&(s-=8,n.push(a>>s&255))}return n},F=(e,t="")=>{if(!e)return"";let{cipherMap:o,xorKey:n}=Qt(t),a=Ze(e);for(let s=0;s<a.length;s++)a[s]=(a[s]^n+s&255)&255;return Xe(a,o)},j=(e,t="")=>{if(!e)return"";let{cipherMap:o,xorKey:n}=Qt(t),a=Qe(e,o);if(!a)return"";let s=[];for(let i=0;i<a.length;i++)s.push((a[i]^n+i&255)&255);return Ye(s)};function yt(e){let t=new TextEncoder().encode(e),o="";for(let n=0;n<t.byteLength;n++)o+=String.fromCharCode(t[n]);return btoa(o)}function nt(e){if(!e||typeof e!="string")return"";try{let t=e.trim().replace(/\s+/g,"");for(t=t.replace(/-/g,"+").replace(/_/g,"/");t.length%4;)t+="=";let o=atob(t),n=new Uint8Array(o.length);for(let a=0;a<o.length;a++)n[a]=o.charCodeAt(a);return new TextDecoder().decode(n)}catch{return""}}function At(e){if(!e||typeof e!="string")return"";try{return decodeURIComponent(e)}catch{return e}}function oe(e){if(!e||typeof e!="string")return!1;let t=e.trim().split(".");return t.length!==4?!1:t.every(o=>/^\d{1,3}$/.test(o)&&Number(o)>=0&&Number(o)<=255&&String(Number(o))===o)}function ne(e){if(!e||typeof e!="string")return!1;let t=e.trim().replace(/^\[|\]$/g,"");if(!t.includes(":")||!/^[0-9a-fA-F:]+$/.test(t)||t.includes(":::"))return!1;let o=t.match(/::/g);if(o&&o.length>1)return!1;let n=t.split("::"),a=n[0]?n[0].split(":"):[],s=n[1]?n[1].split(":"):[],i=a.length+s.length;if(o){if(i>7)return!1}else if(i!==8)return!1;return[...a,...s].every(c=>/^[0-9a-fA-F]{1,4}$/.test(c))}function to(e){if(!e||typeof e!="string")return!1;let t=e.trim();if(t.length>253||!t.includes("."))return!1;let o=t.split(".");return!(o.some(n=>!n||n.length>63||!/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(n))||/^\d+$/.test(o[o.length-1]))}function xt(e){if(!e||typeof e!="string")return!1;let t=e.trim().replace(/^\[|\]$/g,"");return oe(t)||ne(t)||to(t)}function wt(e){if(!e||typeof e!="string")return!1;let t=e.trim().replace(/^\[|\]$/g,"");return oe(t)||ne(t)}function Mt(e){if(!e||typeof e!="string")return"";let t=e.trim();return t.startsWith("[")&&t.endsWith("]")?t:(t.match(/:/g)||[]).length>=2?`[${t}]`:t}function te(e){let t=(e||"").trim();return t.includes("/")&&(t=t.split("/")[0].trim()),t.endsWith("::")?`${t}1`:t.endsWith("::0")?t.slice(0,-3)+"::1":t.endsWith(":0")?t.slice(0,-2)+":1":t}function vt(e,t=""){let o=String(e||"").trim().replace(/^["']|["']$/g,"").trim();if(!o)return null;let n=t?String(t).trim():"";if(o.startsWith("[")){let c=o.match(/^\[([^\]]+)\](?::(\d+))?$/);if(c){let d=c[1].trim();if(c[2]&&(n=c[2]),d.includes("/")){let u=parseInt(d.split("/")[1],10);if(isNaN(u)||u<0||u>128)return null;d=te(d)}return{host:`[${d}]`,port:n}}return null}let a=o.match(/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})\/(\d{1,2})(?::(\d+))?$/);if(a){let c=parseInt(a[2],10);if(isNaN(c)||c<0||c>32)return null;let d=a[1];return a[3]&&(n=a[3]),d=d.replace(/\.0$/,".1"),{host:d,port:n}}if(o.includes(":")&&o.includes("/")){let c=o.match(/^([a-fA-F0-9:]+)\/(\d{1,3})(?::(\d+))?$/);if(c){let d=parseInt(c[2],10);if(isNaN(d)||d<0||d>128)return null;let u=c[1];return c[3]&&(n=c[3]),u=te(u),{host:`[${u}]`,port:n}}return null}let s=o.match(/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})(?::(\d+))?$/);if(s)return s[2]&&(n=s[2]),{host:s[1],port:n};if((o.match(/:/g)||[]).length>=2)return{host:`[${o}]`,port:n};let i=o.match(/^([a-zA-Z0-9.-]+)(?::(\d+))?$/);return i?(i[2]&&(n=i[2]),{host:i[1],port:n}):{host:o.split(":")[0].trim(),port:n}}function Lt(e){if(!e)return!1;let t=e.trim().toLowerCase();return t==="127.0.0.1"||t==="::1"||t==="localhost"||t.startsWith("127.")}function ct(e,t){if(!e||!Array.isArray(t)||t.length===0)return!1;let o=e.trim();for(let n of t){let a=String(n).trim();if(a)try{if(eo(o,a))return!0}catch{if(o.toLowerCase()===a.toLowerCase())return!0}}return!1}function ee(e){let t=e.split(".").map(o=>parseInt(o,10));return t.length!==4||t.some(o=>isNaN(o)||o<0||o>255)?null:(t[0]<<24>>>0)+(t[1]<<16)+(t[2]<<8)+t[3]}function eo(e,t){if(!t.includes("/"))return e.toLowerCase()===t.toLowerCase();let[o,n]=t.split("/"),a=parseInt(n,10);if(isNaN(a))return!1;let s=ee(e),i=ee(o);if(s!==null&&i!==null){if(a<=0)return!0;if(a>32)return!1;let c=a===32?4294967295:~((1<<32-a)-1)>>>0;return(s&c)===(i&c)}if(e.includes(":")&&o.includes(":")){let c=e.toLowerCase(),d=o.toLowerCase();if(a<=64&&c.startsWith(d.replace(/::?$/,"")))return!0}return!1}var ae=[{id:"cf_v4",name:"CF \u5B98\u65B9 IPv4",url:"https://www.cloudflare.com/ips-v4/",enabled:!0},{id:"cf_v6",name:"CF \u5B98\u65B9 IPv6",url:"https://www.cloudflare.com/ips-v6/",enabled:!0},{id:"cf_api",name:"CF \u5B98\u65B9\u63A5\u53E3",url:"https://api.cloudflare.com/client/v4/ips",enabled:!0},{id:"cmcc",name:"\u4E2D\u56FD\u79FB\u52A8 (CMCC)",url:"https://cf.090227.xyz/cmcc?ips=10",enabled:!0},{id:"cu",name:"\u4E2D\u56FD\u8054\u901A (CU)",url:"https://cf.090227.xyz/cu?ips=10",enabled:!0},{id:"ct",name:"\u4E2D\u56FD\u7535\u4FE1 (CT)",url:"https://cf.090227.xyz/ct?ips=10",enabled:!0}],at=null;async function C(e){if(at)return at;if(e.CIPHER_KEY&&e.CIPHER_KEY.trim())return at=e.CIPHER_KEY.trim(),at;let t=S(e);if(t)try{let s=await t.get("sys_cipher_key");if(s&&s.trim()&&s.trim().length>=16)return at=s.trim(),at}catch(s){console.error("Failed to read sys_cipher_key from KV",s)}let o=new Uint8Array(1);crypto.getRandomValues(o);let n=64+o[0]%65,a=lt(n);if(t)try{await t.put("sys_cipher_key",a)}catch(s){console.error("Failed to save auto-generated sys_cipher_key to KV",s)}return at=a,at}async function se(e){let t=new TextEncoder().encode(e),o=await crypto.subtle.digest("SHA-256",t);return Array.from(new Uint8Array(o)).map(a=>a.toString(16).padStart(2,"0")).join("")}function ie(e,t){let o=e.headers.get("Cookie");if(!o)return null;let n=o.split(";").map(a=>a.trim());for(let a of n)if(a.startsWith(t+"="))return decodeURIComponent(a.substring(t.length+1));return null}function S(e){return e.KV||null}async function re(e){let t=S(e);if(t)try{let o=await t.get("custom_base_vless");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a&&a.trim())return a.trim();if(o.trim().startsWith("vless://"))return o.trim()}}catch(o){console.error("Failed to read custom_base_vless from KV",o)}return e.BASE_VLESS||""}async function ce(e){let t=S(e);if(t)try{let o=await t.get("custom_sources");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n),s=null;if(a)try{s=JSON.parse(a)}catch{}if(!s&&(o.startsWith("[")||o.startsWith("{")))try{s=JSON.parse(o)}catch{}if(s&&Array.isArray(s)&&s.length>0)return!s.some(c=>c&&c.url&&(c.url.includes("ips-v4")||c.url.includes("ips-v6")||c.url.includes("client/v4/ips")))&&s.length===3&&s.every(c=>["cmcc","cu","ct"].includes(c.id))?ae:s}}catch(o){console.error("Failed to read from KV",o)}return ae}async function $t(e,t){let o=S(e);if(o){let n=await C(e),a=JSON.stringify(t),s=F(a,n);await o.put("custom_sources",s)}}async function le(e){let t=S(e);if(t)try{let o=await t.get("custom_plain_groups");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a)try{let s=JSON.parse(a);if(Array.isArray(s))return s}catch{}}}catch(o){console.error("Failed to read custom_plain_groups from KV",o)}return[]}async function gt(e,t){let o=S(e);if(o){let n=await C(e),a=JSON.stringify(t),s=F(a,n);await o.put("custom_plain_groups",s)}}async function de(e){let t=S(e);if(t)try{let o=await t.get("custom_cf_groups");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a)try{let s=JSON.parse(a);if(Array.isArray(s))return s}catch{}}}catch(o){console.error("Failed to read custom_cf_groups from KV",o)}return[]}async function mt(e,t){let o=S(e);if(o){let n=await C(e),a=JSON.stringify(t),s=F(a,n);await o.put("custom_cf_groups",s)}}function lt(e=12,t=null){let o="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",n;if(t===null)n=e;else{let i=Math.min(e,t),c=Math.max(e,t),d=new Uint8Array(1);crypto.getRandomValues(d),n=i+d[0]%(c-i+1)}let a=new Uint8Array(n);crypto.getRandomValues(a);let s="";for(let i=0;i<n;i++)s+=o[a[i]%o.length];return s}async function pe(e){let t=S(e);if(t)try{let n=await t.get("custom_token");if(n!=null){let a=await C(e),s=j(n.trim(),a);if(typeof s=="string")return s.trim()}}catch(n){console.error("Failed to read custom_token from KV",n)}if(e.TOKEN&&e.TOKEN.trim())return e.TOKEN.trim();let o=lt(12,33);if(t)try{await Vt(e,o)}catch{}return o}async function Vt(e,t){let o=S(e);if(o){let n=await C(e),a=t==null?"":String(t).trim(),s=F(a,n);await o.put("custom_token",s)}}async function ue(e){let t=S(e);if(t)try{let o=await t.get("custom_allowed_countries");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s.map(i=>String(i).trim().toUpperCase()).filter(Boolean)}}}catch(o){console.error("Failed to read custom_allowed_countries from KV",o)}return e.ALLOWED_COUNTRIES&&e.ALLOWED_COUNTRIES.trim()?e.ALLOWED_COUNTRIES.split(",").map(o=>o.trim().toUpperCase()).filter(Boolean):[]}async function fe(e,t){let o=S(e);if(o){let n=await C(e),a=Array.isArray(t)?t.map(i=>String(i).trim().toUpperCase()).filter(Boolean):typeof t=="string"?t.split(",").map(i=>i.trim().toUpperCase()).filter(Boolean):[],s=F(JSON.stringify(a),n);await o.put("custom_allowed_countries",s)}}async function ge(e){let t=S(e);if(t)try{let o=await t.get("custom_proxy_client_only");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a!=null)return a==="true"||a===!0}}catch(o){console.error("Failed to read custom_proxy_client_only from KV",o)}return e.PROXY_CLIENT_ONLY!==void 0&&e.PROXY_CLIENT_ONLY!==null&&e.PROXY_CLIENT_ONLY!==""?String(e.PROXY_CLIENT_ONLY).toLowerCase()==="true":!0}async function me(e,t){let o=S(e);if(o){let n=await C(e),s=F(t===!0||t==="true"?"true":"false",n);await o.put("custom_proxy_client_only",s)}}async function kt(e){let t=S(e);if(t)try{let o=await t.get("blocked_ips");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s}}}catch(o){console.error("Failed to read blocked_ips from KV",o)}return[]}async function dt(e,t){let o=S(e);if(o){let n=await C(e),a=JSON.stringify(t),s=F(a,n);await o.put("blocked_ips",s)}}async function he(e){let t=S(e);if(t)try{let o=await t.get("whitelist_ips");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s}}}catch(o){console.error("Failed to read whitelist_ips from KV",o)}return[]}async function be(e,t){let o=S(e);if(o){let n=await C(e),a=JSON.stringify(t),s=F(a,n);await o.put("whitelist_ips",s)}}async function zt(e){let t=S(e);if(t)try{let o=await t.get("access_logs");if(o&&o.trim()){let n=await C(e),a=j(o.trim(),n);if(a){let s=JSON.parse(a);if(Array.isArray(s))return s}}}catch(o){console.error("Failed to read access_logs from KV",o)}return[]}async function H(e,t){let o=S(e);if(o)try{let n=await zt(e),a=[t,...n].slice(0,100),s=await C(e),i=F(JSON.stringify(a),s);await o.put("access_logs",i)}catch(n){console.error("Failed to record access log in KV",n)}}async function ye(e,t){let o=S(e);if(o)try{let n=await C(e),a=F(JSON.stringify(t.slice(0,100)),n);await o.put("access_logs",a)}catch(n){console.error("Failed to save access logs to KV",n)}}async function xe(e){let t=S(e);if(t)try{await t.delete("access_logs")}catch{}}async function Dt(e,t){let o=S(e);if(!o||!t)return{count:0,lockUntil:0,lockSeconds:0};try{let n="login_fail_"+t.trim(),a=await o.get(n);if(a){let s=await C(e),i=j(a.trim(),s)||a.trim(),c=null;try{c=JSON.parse(i)}catch{let d=parseInt(i,10);isNaN(d)||(c={count:d,lockUntil:0})}if(c&&typeof c.count=="number"){let d=Date.now(),u=Number(c.lockUntil||0),h=u>d?Math.ceil((u-d)/1e3):0;return{count:c.count,lockUntil:u,lockSeconds:h}}}}catch(n){console.error("Failed to read login_fail count from KV",n)}return{count:0,lockUntil:0,lockSeconds:0}}async function we(e,t){let o=S(e);if(!o||!t)return{count:1,lockUntil:0,lockSeconds:0};try{let a=(await Dt(e,t)).count+1,s=0,i=0;a>=3&&(s=60*Math.pow(2,a-3),i=Date.now()+s*1e3);let c={count:a,lockUntil:i},d="login_fail_"+t.trim(),u=await C(e),h=F(JSON.stringify(c),u),p=Math.max(86400,s+3600);return await o.put(d,h,{expirationTtl:p}),{count:a,lockUntil:i,lockSeconds:s}}catch(n){console.error("Failed to update login_fail in KV",n)}return{count:1,lockUntil:0,lockSeconds:0}}async function Ut(e,t){let o=S(e);if(!(!o||!t))try{let n="login_fail_"+t.trim();await o.delete(n)}catch{}}var oo=10*60*1e3;async function ve(e,t){let o=await C(e),n=Date.now()+oo;return F(`${t}:${n}`,o)}async function ke(e,t,o,n){if(!S(e)||!n||!t||!t.trim())return!1;try{let a=await C(e),s=j(t.trim(),a);if(!s||!s.includes(":"))return s===o;let[i,c]=s.split(":"),d=parseInt(c,10);return Date.now()>d?!1:i===o}catch{return!1}}async function Ie(e,t){let o=S(e);if(!o||!t)return 1;try{let n="sub_fail_"+t.trim(),a=await o.get(n),s=0;if(a){let d=await C(e),u=j(a.trim(),d);s=parseInt(u,10)||0}s+=1;let i=await C(e),c=F(String(s),i);return await o.put(n,c,{expirationTtl:3600}),s}catch{return 1}}async function Ft(e,t){let o=S(e);if(!(!o||!t))try{await o.delete("sub_fail_"+t.trim())}catch{}}async function jt(e){let t=(e.TG_BOT_TOKEN||"").trim(),o=(e.TG_CHAT_ID||"").trim(),n=(e.TG_API_HOST||"").trim().replace(/\/+$/,"")||"https://api.telegram.org",a=e.TG_NOTIFY_ENABLED!==void 0&&e.TG_NOTIFY_ENABLED!==null&&e.TG_NOTIFY_ENABLED!==""?String(e.TG_NOTIFY_ENABLED).toLowerCase()==="true":!1,s=S(e);if(s)try{let i=await s.get("custom_tg_config");if(i&&i.trim()){let c=await C(e),d=j(i.trim(),c);if(d){let u=JSON.parse(d);u&&typeof u=="object"&&(u.token!==void 0&&(t=String(u.token).trim()),u.chatId!==void 0&&(o=String(u.chatId).trim()),u.apiHost!==void 0&&String(u.apiHost).trim()&&(n=String(u.apiHost).trim().replace(/\/+$/,"")),u.enabled!==void 0&&(a=u.enabled===!0||u.enabled==="true"))}}}catch(i){console.error("Failed to read custom_tg_config from KV",i)}return{token:t,chatId:o,apiHost:n,enabled:a}}function Te(e){if(!e)return"";let t=String(e).trim();return t.toLowerCase().startsWith("bot")&&(t=t.slice(3).trim()),t}function Ce(e){if(!e)return"";let t=String(e).trim(),o=t.match(/t\.me\/c\/(\d+)/i);if(o)return`-100${o[1]}`;let n=t.match(/t\.me\/([a-zA-Z0-9_]+)/i);return n&&!["c","joinchat","addstickers"].includes(n[1].toLowerCase())?`@${n[1]}`:t}async function Se(e,t){let o=S(e);if(o){let n=await C(e),a={token:Te(t.token),chatId:Ce(t.chatId),apiHost:(t.apiHost||"").trim().replace(/\/+$/,"")||"https://api.telegram.org",enabled:t.enabled===!0||t.enabled==="true"},s=F(JSON.stringify(a),n);await o.put("custom_tg_config",s)}}async function Ht(e,t,o=null){try{let n=o||await jt(e);if(!n.enabled&&!o?.force)return{success:!1,error:"Telegram \u901A\u77E5\u63A8\u9001\u672A\u5F00\u542F"};let a=Te(n.token),s=Ce(n.chatId);if(!a||!s)return{success:!1,error:"Bot Token \u6216 Chat ID \u4E3A\u7A7A"};let c=`${(n.apiHost||"https://api.telegram.org").replace(/\/+$/,"")}/bot${a}/sendMessage`,d=await fetch(c,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:s,text:t,parse_mode:"HTML",disable_web_page_preview:!0})}),u=await d.text().catch(()=>""),h=null;try{h=JSON.parse(u)}catch{}if(!d.ok||h&&!h.ok){let p=h?.description||u||`HTTP ${d.status}`;return{success:!1,error:`TG API \u54CD\u5E94\u9519\u8BEF [HTTP ${d.status}]: ${p}`}}return{success:!0,chat:h?.result?.chat||null,messageId:h?.result?.message_id||null}}catch(n){return{success:!1,error:`\u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25: ${n.message}`}}}var Pe="23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";function no(e=4){let t="",o=new Uint8Array(e);crypto.getRandomValues(o);for(let n=0;n<e;n++)t+=Pe[o[n]%Pe.length];return t}function ao(e){let n=e.split(""),a="",s=["#94a3b8","#cbd5e1","#64748b","#0284c7","#8b5cf6"];for(let p=0;p<3;p++){let m=Math.floor(Math.random()*20),b=Math.floor(Math.random()*42),g=120-Math.floor(Math.random()*20),P=Math.floor(Math.random()*42),v=120/2+(Math.random()*40-20),N=Math.floor(Math.random()*42),k=s[p%s.length];a+=`<path d="M ${m} ${b} Q ${v} ${N} ${g} ${P}" stroke="${k}" stroke-width="1.5" fill="none" opacity="0.65"/>`}let i="";for(let p=0;p<20;p++){let m=Math.floor(Math.random()*120),b=Math.floor(Math.random()*42),g=(Math.random()*1.5+.5).toFixed(1);i+=`<circle cx="${m}" cy="${b}" r="${g}" fill="#94a3b8" opacity="0.5"/>`}let c=["#0f172a","#0369a1","#4338ca","#6d28d9","#b91c1c","#047857"],d="",u=120/(n.length+1);n.forEach((p,m)=>{let b=Math.floor((m+.8)*u),g=28+Math.floor(Math.random()*6-3),P=Math.floor(Math.random()*36-18),v=c[(m+Math.floor(Math.random()*c.length))%c.length],N=22+Math.floor(Math.random()*4);d+=`<text x="${b}" y="${g}" font-family="monospace, Arial" font-size="${N}" font-weight="bold" fill="${v}" transform="rotate(${P}, ${b}, ${g})">${p}</text>`});let h=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="42" viewBox="0 0 120 42" style="border-radius: 6px; background: #f8fafc; border: 1px solid #cbd5e1; cursor: pointer; user-select: none;">
     ${a}
     ${i}
     ${d}
-  </svg>`;return"data:image/svg+xml;utf8,"+encodeURIComponent(b)}async function Ie(e,t,o){let n=Ye(4),a=Ze(n),s=await t(e),i=Date.now()+300*1e3,r=o(`${n.toUpperCase()}:${i}`,s);return{svgDataUri:a,captchaToken:r}}async function Te(e,t,o,n,a){if(!e||!t)return!1;try{let s=await n(o),i=a(t.trim(),s);if(!i||!i.includes(":"))return!1;let[r,d]=i.split(":"),f=parseInt(d,10);return Date.now()>f?!1:e.trim().toUpperCase()===r.trim().toUpperCase()}catch{return!1}}function Ce(e){if(!e||typeof e!="string")return null;try{let t=e.trim();if(!t)return null;if(!t.startsWith("vless://")){let v=tt(t);return v&&v.includes("vless://")?yt(v):null}let o=t.slice(8).trim();if(!o.includes("@")&&!o.includes("?")&&!o.includes("#")){let v=tt(o);v&&v.includes("@")&&(v.includes(":")||v.includes("?"))&&(o=v.trim())}let n="",a=o.indexOf("#");a!==-1&&(n=Ct(o.slice(a+1)),o=o.slice(0,a));let s="",i=o.indexOf("?");i!==-1&&(s=o.slice(i+1),o=o.slice(0,i));let r=o,d=!1;if(!r.includes("@")){let v=tt(r);v&&v.includes("@")&&(r=v,d=!0)}let f=r.lastIndexOf("@");if(f===-1)return null;let b=r.slice(0,f),l=r.slice(f+1),m="",y="443";if(l.startsWith("[")){let v=l.indexOf("]");if(v!==-1){m=l.slice(0,v+1);let D=l.slice(v+1);D.startsWith(":")&&(y=D.slice(1))}else m=l}else{let v=l.lastIndexOf(":");v!==-1?(m=l.slice(0,v),y=l.slice(v+1)):m=l}if(m=m.trim(),!m||m.includes("?")||m.includes("/")||m.includes("#")||m.includes(" "))return null;let g=b.trim();if(b.includes(":")){let v=b.split(":"),D=T=>/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(T);D(v[0])?g=v[0]:D(v[1])?g=v[1]:v[0].length>=32?g=v[0]:g=v[1]||v[0]}if(!g||g.length<6||g.includes("?")||g.includes("/")||g.includes("#"))return null;let B=new URLSearchParams(s);return n||(n=B.get("remarks")||B.get("remark")||B.get("name")||""),{isBase64Encoded:d,userInfo:b,uuid:g,host:m,port:y,queryStr:s,searchParams:B,remark:n}}catch(t){return console.error("Error in parseSingleVless:",t),null}}var Xe={fieldAliases:{security:["security","tls"],sni:["sni","peer","obfsParam","host"],host:["host","obfsParam","peer","sni"],fp:["fp","fingerprint"],type:["type","net","obfs","network"],path:["path"],pbk:["pbk","publicKey"],sid:["sid","shortId"],spx:["spx","spiderX"],serviceName:["serviceName","service_name"],mode:["mode"],flow:["flow"],alpn:["alpn"],allowInsecure:["allowInsecure","insecure"],headerType:["headerType","header_type"],seed:["seed","kcpSeed"],quicSecurity:["quicSecurity","quic_security"],key:["key","quicKey"]},valueTransformers:{type:{xhttp:"xhttp",splithttp:"xhttp",websocket:"ws",ws:"ws",httpupgrade:"httpupgrade",grpc:"grpc",gun:"grpc",multi:"grpc",http:"tcp",tcp:"tcp",raw:"tcp",h2:"h2",kcp:"kcp",mkcp:"kcp",quic:"quic"},security:{1:"tls",true:"tls",tls:"tls",reality:"reality",none:"none",0:"none",false:"none"}},tlsDefaultPorts:["443","8443","2053","2083","2087","2096"]};function N(e,t=[]){if(!e||!Array.isArray(t))return"";for(let o of t)if(e.has(o)){let n=e.get(o);if(n!=null&&n!=="")return n}return""}function Lt(e,t={}){if(!e||!e.uuid)return"";try{let o=t.host||e.host||"",n=Ut(o),a=t.port||e.port||"443",s=t.remark!==void 0?t.remark:e.remark||"",i=e.searchParams||new URLSearchParams(e.queryStr||""),r=new URLSearchParams,{fieldAliases:d,valueTransformers:f,tlsDefaultPorts:b}=Xe,l=N(i,d.pbk),m=N(i,d.security),y=f.security[m.toLowerCase()]||m;l?y="reality":y||(y=b.includes(a)?"tls":"none"),r.set("security",y),r.set("encryption",i.get("encryption")||"none");let g=N(i,d.type),B=f.type[g.toLowerCase()];B||(i.has("path")&&g!=="tcp"?B="ws":y==="reality"?B="tcp":g?B=g:B="tcp"),r.set("type",B);let v=N(i,d.headerType);v&&r.set("headerType",v);let D=N(i,d.flow);D&&B==="tcp"&&r.set("flow",D);let T=N(i,d.alpn);T&&r.set("alpn",T);let G=N(i,d.allowInsecure);G&&r.set("allowInsecure",G);let ct=N(i,d.seed);ct&&r.set("seed",ct);let W=N(i,d.quicSecurity);W&&r.set("quicSecurity",W);let J=N(i,d.key);J&&r.set("key",J);let R=ht(e.host)?"":e.host,F=N(i,d.sni),U=N(i,d.host),X=F||R,ot=U||R;ht(X)&&!ht(ot)&&(X=ot),X&&y!=="none"&&r.set("sni",X);let Y=["ws","xhttp","splithttp","httpupgrade","h2"].includes(B)||B==="tcp"&&v==="http";Y&&ot&&r.set("host",ot);let ft=N(i,d.fp);ft&&r.set("fp",ft);let _=N(i,d.path);if(_&&(Y||B==="ws"||B==="xhttp")&&(_=Ct(_),_.startsWith("/")||(_="/"+_),r.set("path",_)),y==="reality"){let Z=N(i,d.pbk);Z&&r.set("pbk",Z);let Q=N(i,d.sid);Q&&r.set("sid",Q);let O=N(i,d.spx);O&&r.set("spx",O)}if(B==="grpc"){let Z=N(i,d.serviceName);Z&&r.set("serviceName",Z);let Q=N(i,d.mode);Q&&r.set("mode",Q)}let H=r.toString().replace(/%2F/g,"/"),nt=H?`?${H}`:"",lt=String(s||"").replace(/[\r\n#]/g,"").trim(),gt=lt?`#${lt}`:"";return`vless://${e.uuid}@${n}:${a}${nt}${gt}`}catch(o){return console.error("Error in buildStandardVless:",o),""}}function Qe(e){if(!e||typeof e!="string")return null;let t=e.trim();if(!t.toLowerCase().startsWith("vless="))return null;try{let n=t.slice(6).trim().split(",").map(l=>l.trim());if(n.length===0)return null;let a=n[0],s={};for(let l=1;l<n.length;l++){let m=n[l],y=m.indexOf("=");y!==-1&&(s[m.slice(0,y).trim().toLowerCase()]=m.slice(y+1).trim())}let i=s.password||s.uuid||"";if(!i)return null;let r=a,d="443";if(a.includes(":")){let l=a.lastIndexOf(":");r=a.slice(0,l),d=a.slice(l+1)}let f=new URLSearchParams,b=s.tls==="true"||s.tls==="1";return f.set("security",b?"tls":"none"),f.set("type",s.obfs||"ws"),s["obfs-host"]&&f.set("host",s["obfs-host"]),s["obfs-uri"]&&f.set("path",s["obfs-uri"]),s.pbk&&(f.set("security","reality"),f.set("pbk",s.pbk)),s.sid&&f.set("sid",s.sid),Lt({uuid:i,host:r,port:d,remark:s.tag||"",searchParams:f})}catch{return null}}function Pe(e){if(!e||typeof e!="string")return"";try{let t=e.trim();if(!t||t.startsWith("#")||t.startsWith("//")||t.startsWith(";")||t.startsWith("!"))return"";if(t.toLowerCase().startsWith("vless=")){let o=Qe(t);if(o)return o}if(t.toLowerCase().startsWith("vless://")){let o=Ce(t);if(o&&o.uuid&&o.port){let n=Lt(o);if(n)return n}return t}if(!t.includes("://")){let o=tt(t);if(o&&(o.includes("://")||o.toLowerCase().includes("vless=")))return o.replace(/\r\n|\r/g,`
+  </svg>`;return"data:image/svg+xml;utf8,"+encodeURIComponent(h)}async function Ee(e,t,o){let n=no(4),a=ao(n),s=await t(e),i=Date.now()+5*60*1e3,c=o(`${n.toUpperCase()}:${i}`,s);return{svgDataUri:a,captchaToken:c}}async function Be(e,t,o,n,a){if(!e||!t)return!1;try{let s=await n(o),i=a(t.trim(),s);if(!i||!i.includes(":"))return!1;let[c,d]=i.split(":"),u=parseInt(d,10);return Date.now()>u?!1:e.trim().toUpperCase()===c.trim().toUpperCase()}catch{return!1}}function Ae(e){if(!e||typeof e!="string")return null;try{let t=e.trim();if(!t)return null;if(!t.startsWith("vless://")){let v=nt(t);return v&&v.includes("vless://")?It(v):null}let o=t.slice(8).trim();if(!o.includes("@")&&!o.includes("?")&&!o.includes("#")){let v=nt(o);v&&v.includes("@")&&(v.includes(":")||v.includes("?"))&&(o=v.trim())}let n="",a=o.indexOf("#");a!==-1&&(n=At(o.slice(a+1)),o=o.slice(0,a));let s="",i=o.indexOf("?");i!==-1&&(s=o.slice(i+1),o=o.slice(0,i));let c=o,d=!1;if(!c.includes("@")){let v=nt(c);v&&v.includes("@")&&(c=v,d=!0)}let u=c.lastIndexOf("@");if(u===-1)return null;let h=c.slice(0,u),p=c.slice(u+1),m="",b="443";if(p.startsWith("[")){let v=p.indexOf("]");if(v!==-1){m=p.slice(0,v+1);let N=p.slice(v+1);N.startsWith(":")&&(b=N.slice(1))}else m=p}else{let v=p.lastIndexOf(":");v!==-1?(m=p.slice(0,v),b=p.slice(v+1)):m=p}if(m=m.trim(),!m||m.includes("?")||m.includes("/")||m.includes("#")||m.includes(" "))return null;let g=h.trim();if(h.includes(":")){let v=h.split(":"),N=k=>/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(k);N(v[0])?g=v[0]:N(v[1])?g=v[1]:v[0].length>=32?g=v[0]:g=v[1]||v[0]}if(!g||g.length<6||g.includes("?")||g.includes("/")||g.includes("#"))return null;let P=new URLSearchParams(s);return n||(n=P.get("remarks")||P.get("remark")||P.get("name")||""),{isBase64Encoded:d,userInfo:h,uuid:g,host:m,port:b,queryStr:s,searchParams:P,remark:n}}catch(t){return console.error("Error in parseSingleVless:",t),null}}var so={fieldAliases:{security:["security","tls"],sni:["sni","peer","obfsParam","host"],host:["host","obfsParam","peer","sni"],fp:["fp","fingerprint"],type:["type","net","obfs","network"],path:["path"],pbk:["pbk","publicKey"],sid:["sid","shortId"],spx:["spx","spiderX"],serviceName:["serviceName","service_name"],mode:["mode"],flow:["flow"],alpn:["alpn"],allowInsecure:["allowInsecure","insecure"],headerType:["headerType","header_type"],seed:["seed","kcpSeed"],quicSecurity:["quicSecurity","quic_security"],key:["key","quicKey"]},valueTransformers:{type:{xhttp:"xhttp",splithttp:"xhttp",websocket:"ws",ws:"ws",httpupgrade:"httpupgrade",grpc:"grpc",gun:"grpc",multi:"grpc",http:"tcp",tcp:"tcp",raw:"tcp",h2:"h2",kcp:"kcp",mkcp:"kcp",quic:"quic"},security:{1:"tls",true:"tls",tls:"tls",reality:"reality",none:"none",0:"none",false:"none"}},tlsDefaultPorts:["443","8443","2053","2083","2087","2096"]};function D(e,t=[]){if(!e||!Array.isArray(t))return"";for(let o of t)if(e.has(o)){let n=e.get(o);if(n!=null&&n!=="")return n}return""}function Nt(e,t={}){if(!e||!e.uuid)return"";try{let o=t.host||e.host||"",n=Mt(o),a=t.port||e.port||"443",s=t.remark!==void 0?t.remark:e.remark||"",i=e.searchParams||new URLSearchParams(e.queryStr||""),c=new URLSearchParams,{fieldAliases:d,valueTransformers:u,tlsDefaultPorts:h}=so,p=D(i,d.pbk),m=D(i,d.security),b=u.security[m.toLowerCase()]||m;p?b="reality":b||(b=h.includes(a)?"tls":"none"),c.set("security",b),c.set("encryption",i.get("encryption")||"none");let g=D(i,d.type),P=u.type[g.toLowerCase()];P||(i.has("path")&&g!=="tcp"?P="ws":b==="reality"?P="tcp":g?P=g:P="tcp"),c.set("type",P);let v=D(i,d.headerType);v&&c.set("headerType",v);let N=D(i,d.flow);N&&P==="tcp"&&c.set("flow",N);let k=D(i,d.alpn);k&&c.set("alpn",k);let Y=D(i,d.allowInsecure);Y&&c.set("allowInsecure",Y);let ut=D(i,d.seed);ut&&c.set("seed",ut);let G=D(i,d.quicSecurity);G&&c.set("quicSecurity",G);let q=D(i,d.key);q&&c.set("key",q);let R=wt(e.host)?"":e.host,W=D(i,d.sni),_=D(i,d.host),tt=W||R,st=_||R;wt(tt)&&!wt(st)&&(tt=st),tt&&b!=="none"&&c.set("sni",tt);let J=["ws","xhttp","splithttp","httpupgrade","h2"].includes(P)||P==="tcp"&&v==="http";J&&st&&c.set("host",st);let ht=D(i,d.fp);ht&&c.set("fp",ht);let O=D(i,d.path);if(O&&(J||P==="ws"||P==="xhttp")&&(O=At(O),O.startsWith("/")||(O="/"+O),c.set("path",O)),b==="reality"){let Q=D(i,d.pbk);Q&&c.set("pbk",Q);let et=D(i,d.sid);et&&c.set("sid",et);let M=D(i,d.spx);M&&c.set("spx",M)}if(P==="grpc"){let Q=D(i,d.serviceName);Q&&c.set("serviceName",Q);let et=D(i,d.mode);et&&c.set("mode",et)}let K=c.toString().replace(/%2F/g,"/"),it=K?`?${K}`:"",ft=String(s||"").replace(/[\r\n#]/g,"").trim(),bt=ft?`#${ft}`:"";return`vless://${e.uuid}@${n}:${a}${it}${bt}`}catch(o){return console.error("Error in buildStandardVless:",o),""}}function io(e){if(!e||typeof e!="string")return null;let t=e.trim();if(!t.toLowerCase().startsWith("vless="))return null;try{let n=t.slice(6).trim().split(",").map(p=>p.trim());if(n.length===0)return null;let a=n[0],s={};for(let p=1;p<n.length;p++){let m=n[p],b=m.indexOf("=");b!==-1&&(s[m.slice(0,b).trim().toLowerCase()]=m.slice(b+1).trim())}let i=s.password||s.uuid||"";if(!i)return null;let c=a,d="443";if(a.includes(":")){let p=a.lastIndexOf(":");c=a.slice(0,p),d=a.slice(p+1)}let u=new URLSearchParams,h=s.tls==="true"||s.tls==="1";return u.set("security",h?"tls":"none"),u.set("type",s.obfs||"ws"),s["obfs-host"]&&u.set("host",s["obfs-host"]),s["obfs-uri"]&&u.set("path",s["obfs-uri"]),s.pbk&&(u.set("security","reality"),u.set("pbk",s.pbk)),s.sid&&u.set("sid",s.sid),Nt({uuid:i,host:c,port:d,remark:s.tag||"",searchParams:u})}catch{return null}}function Le(e){if(!e||typeof e!="string")return"";try{let t=e.trim();if(!t||t.startsWith("#")||t.startsWith("//")||t.startsWith(";")||t.startsWith("!"))return"";if(t.toLowerCase().startsWith("vless=")){let o=io(t);if(o)return o}if(t.toLowerCase().startsWith("vless://")){let o=Ae(t);if(o&&o.uuid&&o.port){let n=Nt(o);if(n)return n}return t}if(!t.includes("://")){let o=nt(t);if(o&&(o.includes("://")||o.toLowerCase().includes("vless=")))return o.replace(/\r\n|\r/g,`
 `).split(`
-`).map(s=>s.trim()).filter(Boolean).map(Pe).filter(Boolean).join(`
-`)}return t.includes("://")?t:""}catch(t){return console.error("Error in standardizeNode:",t),String(e||"").trim()}}function Ft(e){if(!e)return[];try{let t="";if(Array.isArray(e)?t=e.join(`
-`):t=String(e||""),!t.includes("://")){let a=tt(t.trim());a&&a.includes("://")&&(t=a)}let o=t.replace(/\r\n|\r/g,`
+`).map(s=>s.trim()).filter(Boolean).map(Le).filter(Boolean).join(`
+`)}return t.includes("://")?t:""}catch(t){return console.error("Error in standardizeNode:",t),String(e||"").trim()}}function Wt(e){if(!e)return[];try{let t="";if(Array.isArray(e)?t=e.join(`
+`):t=String(e||""),!t.includes("://")){let a=nt(t.trim());a&&a.includes("://")&&(t=a)}let o=t.replace(/\r\n|\r/g,`
 `).split(`
-`).map(a=>a.trim()).filter(Boolean),n=[];for(let a of o){let s=Pe(a);if(s){let i=s.split(`
-`).map(r=>r.trim()).filter(Boolean);n.push(...i)}}return[...new Set(n)]}catch(t){return console.error("Error in standardizeNodesText:",t),Array.isArray(e)?e.map(String).filter(Boolean):String(e||"").split(`
-`).map(o=>o.trim()).filter(Boolean)}}function yt(e){if(!e||typeof e!="string")return null;let t=e.trim();if(!t)return null;if(!t.startsWith("vless://")){let n=tt(t);n&&n.includes("vless://")&&(t=n.trim())}let o=t.replace(/\r\n|\r/g,`
+`).map(a=>a.trim()).filter(Boolean),n=[];for(let a of o){let s=Le(a);if(s){let i=s.split(`
+`).map(c=>c.trim()).filter(Boolean);n.push(...i)}}return[...new Set(n)]}catch(t){return console.error("Error in standardizeNodesText:",t),Array.isArray(e)?e.map(String).filter(Boolean):String(e||"").split(`
+`).map(o=>o.trim()).filter(Boolean)}}function It(e){if(!e||typeof e!="string")return null;let t=e.trim();if(!t)return null;if(!t.startsWith("vless://")){let n=nt(t);n&&n.includes("vless://")&&(t=n.trim())}let o=t.replace(/\r\n|\r/g,`
 `).split(`
-`);for(let n of o){if(n=n.trim(),!n)continue;let a=Ce(n);if(a&&a.uuid&&a.port)return a}return null}function to(e){if(!e||typeof e!="string")return[];let t=e.trim().replace(/^\uFEFF/,"");if(!t)return[];let o=[];if(t.startsWith("{")&&t.endsWith("}")||t.startsWith("[")&&t.endsWith("]"))try{let a=JSON.parse(t);if(a&&typeof a=="object"){let s=i=>{if(!i||typeof i!="object")return!1;let r=!1;for(let[d,f]of Object.entries(i))Array.isArray(f)&&(f.forEach(b=>{if(b&&typeof b=="object"){let l=[b.line_name||b.isp||d,b.colo||b.city||b.datacenter].filter(Boolean).join("-");o.push({raw:b,tag:l||void 0})}else o.push({raw:b})}),r=!0);return r};a.result&&typeof a.result=="object"?(Array.isArray(a.result.ipv4_cidrs)&&a.result.ipv4_cidrs.forEach(i=>o.push({raw:i,tag:"IPv4"})),Array.isArray(a.result.ipv6_cidrs)&&a.result.ipv6_cidrs.forEach(i=>o.push({raw:i,tag:"IPv6"})),Array.isArray(a.result)?a.result.forEach(i=>o.push({raw:i})):typeof a.result=="object"&&s(a.result)):Array.isArray(a.ipv4_cidrs)||Array.isArray(a.ipv6_cidrs)?(Array.isArray(a.ipv4_cidrs)&&a.ipv4_cidrs.forEach(i=>o.push({raw:i,tag:"IPv4"})),Array.isArray(a.ipv6_cidrs)&&a.ipv6_cidrs.forEach(i=>o.push({raw:i,tag:"IPv6"}))):Array.isArray(a.data)?a.data.forEach(i=>o.push({raw:i})):Array.isArray(a.ips)?a.ips.forEach(i=>o.push({raw:i})):Array.isArray(a)?a.forEach(i=>o.push({raw:i})):a.info&&typeof a.info=="object"?Array.isArray(a.info)?a.info.forEach(i=>o.push({raw:i})):s(a.info):a.data&&typeof a.data=="object"?s(a.data):s(a)}}catch{}if(o.length>0)return o;let n=t.replace(/\r\n|\r/g,`
+`);for(let n of o){if(n=n.trim(),!n)continue;let a=Ae(n);if(a&&a.uuid&&a.port)return a}return null}function $e(e){if(!e||typeof e!="string")return[];let t=e.trim().replace(/^\uFEFF/,"");if(!t)return[];let o=[];if(t.startsWith("{")&&t.endsWith("}")||t.startsWith("[")&&t.endsWith("]"))try{let a=JSON.parse(t);if(a&&typeof a=="object"){let s=i=>{if(!i||typeof i!="object")return!1;let c=!1;for(let[d,u]of Object.entries(i))Array.isArray(u)&&(u.forEach(h=>{if(h&&typeof h=="object"){let p=[h.line_name||h.isp||d,h.colo||h.city||h.datacenter].filter(Boolean).join("-");o.push({raw:h,tag:p||void 0})}else o.push({raw:h})}),c=!0);return c};a.result&&typeof a.result=="object"?(Array.isArray(a.result.ipv4_cidrs)&&a.result.ipv4_cidrs.forEach(i=>o.push({raw:i,tag:"IPv4"})),Array.isArray(a.result.ipv6_cidrs)&&a.result.ipv6_cidrs.forEach(i=>o.push({raw:i,tag:"IPv6"})),Array.isArray(a.result)?a.result.forEach(i=>o.push({raw:i})):typeof a.result=="object"&&s(a.result)):Array.isArray(a.ipv4_cidrs)||Array.isArray(a.ipv6_cidrs)?(Array.isArray(a.ipv4_cidrs)&&a.ipv4_cidrs.forEach(i=>o.push({raw:i,tag:"IPv4"})),Array.isArray(a.ipv6_cidrs)&&a.ipv6_cidrs.forEach(i=>o.push({raw:i,tag:"IPv6"}))):Array.isArray(a.data)?a.data.forEach(i=>o.push({raw:i})):Array.isArray(a.ips)?a.ips.forEach(i=>o.push({raw:i})):Array.isArray(a)?a.forEach(i=>o.push({raw:i})):a.info&&typeof a.info=="object"?Array.isArray(a.info)?a.info.forEach(i=>o.push({raw:i})):s(a.info):a.data&&typeof a.data=="object"?s(a.data):s(a)}}catch{}if(o.length>0)return o;let n=t.replace(/\r\n|\r/g,`
 `).split(`
-`);for(let a of n){if(a=a.trim(),!a||a.startsWith("//")||a.startsWith(";"))continue;let s="";if(a.includes("#")){let r=a.split("#");a=r[0].trim(),s=r.slice(1).join("#").trim()}if(!a)continue;if(a.includes(",")){let r=a.split(",").map(d=>d.trim()).filter(Boolean);if(r.length>=2&&/^\d+$/.test(r[1])&&parseInt(r[1],10)>0&&parseInt(r[1],10)<=65535){o.push({raw:r[0],port:r[1],remark:s||r.slice(2).join("-")});continue}else{for(let d of r)o.push({raw:d,remark:s});continue}}let i=a.split(/\s+/).filter(Boolean);if(i.length>=2&&/^\d+$/.test(i[1])&&parseInt(i[1],10)>0&&parseInt(i[1],10)<=65535){o.push({raw:i[0],port:i[1],remark:s||i.slice(2).join("-")});continue}o.push({raw:a,remark:s})}return o}async function Wt(e,t,o="base64"){if(!e)return new Response("404 Not Found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});let n=yt(e);if(!n)return new Response("404 Not Found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});let s=(t||[]).filter(l=>l&&(l.url||l.content)&&l.enabled!==!1).map(async l=>{if(l.content&&typeof l.content=="string")return{source:l,text:l.content};if(!l.url)return{source:l,text:""};try{let m=new AbortController,y=setTimeout(()=>m.abort(),8e3),g=await fetch(l.url,{signal:m.signal,headers:{"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)",Accept:"text/html,application/xhtml+xml,application/xml,text/plain,application/json,*/*"}});if(clearTimeout(y),!g.ok)return console.warn(`[fetchIPsAndGenerateNodes] \u4F18\u9009\u6E90\u54CD\u5E94\u975E 200: ${l.url}, HTTP ${g.status}`),{source:l,text:""};let B=await g.text();return{source:l,text:B}}catch(m){return console.warn(`[fetchIPsAndGenerateNodes] \u4F18\u9009\u6E90\u8BF7\u6C42\u5931\u8D25: ${l.url}, \u9519\u8BEF: ${m.message||m}`),{source:l,text:""}}}),i=await Promise.all(s),r=[];i.forEach(({source:l,text:m})=>{if(!m)return;to(m).forEach(g=>{let B="",v=g.port||"",D=g.remark||"";if(typeof g.raw=="object"&&g.raw!==null){if(B=g.raw.ip||g.raw.host||g.raw.cidr||g.raw.address||"",v||(v=g.raw.port||""),!D){let X=[g.raw.line_name||g.raw.isp,g.raw.colo||g.raw.city||g.raw.datacenter].filter(Boolean).join("-");D=g.raw.remark||g.raw.tag||g.raw.name||X||""}}else B=String(g.raw||"").trim();if(!B)return;let T=Xt(B,v);if(!T||!T.host)return;let G=T.host,ct=T.port||n.port||"443",W=l&&l.name&&!l.name.startsWith("\u6E90-")&&!l.name.startsWith("http")?l.name.replace(/\s*\(.*?\)/g,"").trim():"",J=(D||g.tag||"").replace(/^CF\s*/i,"").trim(),q="";W&&J?W.toLowerCase().includes(J.toLowerCase())?q=W:q=`${W}-${J}`:W?q=W:J&&(q=J);let R=G.replace(/^\[|\]$/g,""),F=q?`${q}-${R}`:R,U=Lt(n,{host:G,port:ct,remark:F});U&&r.push(U)})});let d=[...new Set(r)];d.length===0&&d.push(Lt(n));let f=d.join(`
-`),b=o==="base64"?mt(f):f;return new Response(b,{status:200,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache","Access-Control-Allow-Origin":"*","Subscription-Userinfo":"upload=0; download=0; total=1073741824000; expire=0","Profile-Update-Interval":"24"}})}function Se(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function At(e="",t="",o="",n=0){let a=n>0;return`<!DOCTYPE html>
+`);for(let a of n){if(a=a.trim(),!a||a.startsWith("//")||a.startsWith(";"))continue;let s="";if(a.includes("#")){let c=a.split("#");a=c[0].trim(),s=c.slice(1).join("#").trim()}if(!a)continue;if(a.includes(",")){let c=a.split(",").map(d=>d.trim()).filter(Boolean);if(c.length>=2&&/^\d+$/.test(c[1])&&parseInt(c[1],10)>0&&parseInt(c[1],10)<=65535){o.push({raw:c[0],port:c[1],remark:s||c.slice(2).join("-")});continue}if(c.length===2){let d=vt(c[0]),u=vt(c[1]);if((!d||!xt(d.host))&&u&&xt(u.host)){o.push({raw:c[1],remark:s||c[0]});continue}}for(let d of c)o.push({raw:d,remark:s});continue}let i=a.split(/\s+/).filter(Boolean);if(i.length>=2&&/^\d+$/.test(i[1])&&parseInt(i[1],10)>0&&parseInt(i[1],10)<=65535){o.push({raw:i[0],port:i[1],remark:s||i.slice(2).join("-")});continue}o.push({raw:a,remark:s})}return o}async function Gt(e,t,o="base64"){if(!e)return new Response("404 Not Found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});let n=It(e);if(!n)return new Response("404 Not Found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});let s=(t||[]).filter(p=>p&&(p.url||p.content)&&p.enabled!==!1).map(async p=>{if(p.content&&typeof p.content=="string")return{source:p,text:p.content};if(!p.url)return{source:p,text:""};try{let m=new AbortController,b=setTimeout(()=>m.abort(),8e3),g=await fetch(p.url,{signal:m.signal,headers:{"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)",Accept:"text/html,application/xhtml+xml,application/xml,text/plain,application/json,*/*"}});if(clearTimeout(b),!g.ok)return console.warn(`[fetchIPsAndGenerateNodes] \u4F18\u9009\u6E90\u54CD\u5E94\u975E 200: ${p.url}, HTTP ${g.status}`),{source:p,text:""};let P=await g.text();return{source:p,text:P}}catch(m){return console.warn(`[fetchIPsAndGenerateNodes] \u4F18\u9009\u6E90\u8BF7\u6C42\u5931\u8D25: ${p.url}, \u9519\u8BEF: ${m.message||m}`),{source:p,text:""}}}),i=await Promise.all(s),c=[];i.forEach(({source:p,text:m})=>{if(!m)return;$e(m).forEach(g=>{let P="",v=g.port||"",N=g.remark||"";if(typeof g.raw=="object"&&g.raw!==null){if(P=g.raw.ip||g.raw.host||g.raw.cidr||g.raw.address||"",v||(v=g.raw.port||""),!N){let tt=[g.raw.line_name||g.raw.isp,g.raw.colo||g.raw.city||g.raw.datacenter].filter(Boolean).join("-");N=g.raw.remark||g.raw.tag||g.raw.name||tt||""}}else P=String(g.raw||"").trim();if(!P)return;let k=vt(P,v);if(!k||!k.host||!xt(k.host))return;let Y=k.host;if(k.port&&(!/^\d+$/.test(k.port)||parseInt(k.port,10)<=0||parseInt(k.port,10)>65535))return;let ut=k.port||n.port||"443",G=p&&p.name&&!p.name.startsWith("\u6E90-")&&!p.name.startsWith("http")?p.name.replace(/\s*\(.*?\)/g,"").trim():"",q=(N||g.tag||"").replace(/^CF\s*/i,"").trim(),X="";G&&q?G.toLowerCase().includes(q.toLowerCase())?X=G:X=`${G}-${q}`:G?X=G:q&&(X=q);let R=Y.replace(/^\[|\]$/g,""),W=X?`${X}-${R}`:R,_=Nt(n,{host:Y,port:ut,remark:W});_&&c.push(_)})});let d=[...new Set(c)];d.length===0&&d.push(Nt(n));let u=d.join(`
+`),h=o==="base64"?yt(u):u;return new Response(h,{status:200,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache","Access-Control-Allow-Origin":"*","Subscription-Userinfo":"upload=0; download=0; total=1073741824000; expire=0","Profile-Update-Interval":"24"}})}function Jt(e){if(!e||typeof e!="string")return{validText:"",validCount:0,invalidLines:[]};let t=e.replace(/\r\n|\r/g,`
+`).split(`
+`).map(s=>s.trim()).filter(Boolean),o=[],n=[],a=0;for(let s of t){if(s.startsWith("#")||s.startsWith("//")||s.startsWith(";"))continue;if(/^https?:\/\//i.test(s)||s.includes("://")){n.push(s);continue}let i=$e(s);if(i.length===0){n.push(s);continue}let c=!0;for(let d of i){let u=vt(String(d.raw||""),d.port||""),h=!u||!u.port||/^\d+$/.test(u.port)&&parseInt(u.port,10)>0&&parseInt(u.port,10)<=65535;if(!u||!u.host||!xt(u.host)||!h){c=!1;break}}c?(o.push(s),a+=i.length):n.push(s)}return{validText:o.join(`
+`),validCount:a,invalidLines:n}}function ze(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Rt(e="",t="",o="",n=0){let a=n>0;return`<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -272,9 +275,9 @@ var Gt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",qt=(e=
     <div class="card-icon">\u26A1</div>
     <h2>\u767B\u5F55\u9762\u677F</h2>
     <p class="subtitle">\u8BF7\u8F93\u5165\u7BA1\u7406\u5458\u5BC6\u7801\u53CA\u9A8C\u8BC1\u7801\u4EE5\u8FDB\u5165\u63A7\u5236\u9762\u677F</p>
-    ${e?`<div class="error-msg" id="error-alert">${Se(e)}</div>`:""}
+    ${e?`<div class="error-msg" id="error-alert">${ze(e)}</div>`:""}
     <form method="POST" id="login-form">
-      <input type="hidden" name="captcha_token" id="captcha-token-input" value="${Se(o)}" />
+      <input type="hidden" name="captcha_token" id="captcha-token-input" value="${ze(o)}" />
       
       <div class="form-group">
         <label for="password">\u7BA1\u7406\u5458\u5BC6\u7801</label>
@@ -383,7 +386,7 @@ var Gt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",qt=(e=
     }
   <\/script>
 </body>
-</html>`}function $t({hasKV:e=!1,hasAdmin:t=!1,hasKvId:o=!1,isPages:n=!1}={}){let a="\u7CFB\u7EDF\u521D\u59CB\u5316\u914D\u7F6E\u672A\u5B8C\u6210",s=n?"Cloudflare Pages":"Cloudflare Workers",i=`\u5F53\u524D\u68C0\u6D4B\u5230\u8FD0\u884C\u73AF\u5883\u4E3A <strong>${s}</strong>\uFF0C\u8BF7\u6309\u4E0B\u65B9\u6307\u5F15\u5B8C\u6210\u57FA\u7840\u914D\u7F6E`,r="\u26A1",d="";!e&&!t?(a="\u672A\u7ED1\u5B9A KV \u4E14\u672A\u914D\u7F6E\u5BC6\u7801",r="\u26A0\uFE0F",d=`\u7CFB\u7EDF\u68C0\u6D4B\u5230\u5F53\u524D\u5C1A\u672A\u7ED1\u5B9A <code>KV</code> \u6570\u636E\u5E93\uFF0C\u4E5F\u672A\u914D\u7F6E <code>ADMIN</code> \u5BC6\u7801\u3002\u8BF7\u524D\u5F80 ${s} \u63A7\u5236\u53F0\u5B8C\u6210\u5FC5\u8981\u8BBE\u7F6E\u3002`):e?(a="\u672A\u914D\u7F6E\u7BA1\u7406\u5458\u5BC6\u7801",r="\u{1F510}",d="\u7CFB\u7EDF\u672A\u68C0\u6D4B\u5230 <code>ADMIN</code> \u73AF\u5883\u53D8\u91CF\u3002\u4E3A\u4FDD\u969C\u8282\u70B9\u4E0E\u8BA2\u9605\u5B89\u5168\uFF0C\u5FC5\u987B\u5148\u5728\u63A7\u5236\u53F0\u8BBE\u7F6E\u7BA1\u7406\u5458\u5BC6\u7801\u3002"):(a="\u672A\u7ED1\u5B9A KV \u547D\u540D\u7A7A\u95F4",r="\u{1F5C4}\uFE0F",d=n?"\u7CFB\u7EDF\u68C0\u6D4B\u5230\u5C1A\u672A\u7ED1\u5B9A <code>KV</code> \u547D\u540D\u7A7A\u95F4\u3002Pages \u90E8\u7F72\u4EC5\u9700\u5728\u51FD\u6570\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u4E00\u6B21\u5373\u53EF\u7EC8\u8EAB\u751F\u6548\u3002":"\u7CFB\u7EDF\u68C0\u6D4B\u5230\u5C1A\u672A\u7ED1\u5B9A <code>KV</code> \u547D\u540D\u7A7A\u95F4\u3002\u82E5\u60A8\u4F7F\u7528 GitHub \u81EA\u52A8\u53D1\u5305\uFF0C\u8BF7\u52A1\u5FC5\u540C\u65F6\u914D\u7F6E <code>KV_ID</code> \u73AF\u5883\u53D8\u91CF\u4EE5\u9632\u6B62\u6BCF\u6B21\u53D1\u5E03\u88AB\u89E3\u7ED1\u3002");let f=[];return n?(e||(f.push("\u8FDB\u5165 Cloudflare \u63A7\u5236\u53F0 -> <strong>Workers \u548C Pages</strong> -> \u70B9\u51FB\u8FDB\u5165\u5F53\u524D Pages \u9879\u76EE\u3002"),f.push("\u8FDB\u5165 <strong>\u8BBE\u7F6E (Settings)</strong> -> \u70B9\u51FB <strong>\u51FD\u6570 (Functions)</strong> -> \u4E0B\u6ED1\u81F3 <strong>KV \u547D\u540D\u7A7A\u95F4\u7ED1\u5B9A</strong>\u3002"),f.push("\u70B9\u51FB <strong>\u6DFB\u52A0\u7ED1\u5B9A (Add binding)</strong>\uFF1A\u53D8\u91CF\u540D\u79F0\u4E25\u683C\u586B\u5199\u4E3A <code>KV</code>\uFF0C\u9009\u62E9\u4F60\u521B\u5EFA\u597D\u7684 KV \u7A7A\u95F4\u5E76\u4FDD\u5B58\u3002<em>\uFF08Pages \u5929\u751F\u6C38\u4E45\u9501\u5B9A\u7ED1\u5B9A\uFF0C\u65E0\u9700\u914D\u7F6E KV_ID\uFF01\uFF09</em>")),t||f.push("\u5728 Pages \u9879\u76EE\u8BBE\u7F6E -> \u8FDB\u5165 <strong>\u73AF\u5883\u53D8\u91CF (Environment variables)</strong> -> \u70B9\u51FB <strong>\u6DFB\u52A0\u53D8\u91CF</strong>\uFF1A\u53D8\u91CF\u540D\u586B <code>ADMIN</code>\uFF0C\u503C\u586B\u4F60\u7684\u767B\u5F55\u5BC6\u7801\u3002"),f.push("\u914D\u7F6E\u5B8C\u6210\u540E\u70B9\u51FB <strong>\u4FDD\u5B58\u5E76\u90E8\u7F72</strong>\uFF0C\u5B8C\u6210\u540E\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5237\u65B0\u9875\u9762\u5373\u53EF\u8FDB\u5165\u7CFB\u7EDF\u3002")):(f.push("\u767B\u5F55 Cloudflare \u63A7\u5236\u53F0 -> <strong>Workers \u548C Pages</strong> -> \u70B9\u51FB\u8FDB\u5165\u5F53\u524D Worker\u3002"),f.push("\u5207\u6362\u5230 <strong>\u8BBE\u7F6E (Settings)</strong> \u9009\u9879\u5361 -> \u70B9\u51FB <strong>\u53D8\u91CF\u4E0E\u673A\u5BC6 (Variables and Secrets)</strong>\u3002"),e||f.push("\u5728 <strong>KV \u547D\u540D\u7A7A\u95F4\u7ED1\u5B9A</strong> \u533A\u57DF\u70B9\u51FB\u6DFB\u52A0\u7ED1\u5B9A\uFF1A\u53D8\u91CF\u540D\u79F0\u5FC5\u987B\u586B\u5199 <code>KV</code>\uFF0C\u9009\u62E9\u5BF9\u5E94\u7684 KV \u7A7A\u95F4\u3002"),t||f.push("\u5728 <strong>\u73AF\u5883\u53D8\u91CF\u4E0E\u673A\u5BC6</strong> \u533A\u57DF\u70B9\u51FB\u6DFB\u52A0\uFF1A\u53D8\u91CF\u540D\u79F0\u586B\u5199 <code>ADMIN</code>\uFF0C\u503C\u586B\u5199\u60A8\u7684\u7BA1\u7406\u5BC6\u7801\u3002"),o||f.push("<strong>\u3010\u91CD\u8981\u9632\u89E3\u7ED1\u53D8\u91CF KV_ID\u3011</strong>\uFF1A\u524D\u5F80\u63A7\u5236\u53F0 <strong>\u5B58\u50A8\u4E0E\u6570\u636E\u5E93 -> KV</strong> \u590D\u5236 <code>KV</code> \u7A7A\u95F4\u7684 32 \u4F4D\u771F\u5B9E ID\u3002<br/>\u5728 Worker <strong>\u8BBE\u7F6E -> \u6784\u5EFA (Build) -> \u6784\u5EFA\u73AF\u5883\u53D8\u91CF</strong> \u6DFB\u52A0\uFF1A<code>KV_ID</code> = 32 \u4F4D\u771F\u5B9E ID\uFF1B<br/>\u540C\u65F6\u5728 <strong>\u53D8\u91CF\u4E0E\u673A\u5BC6</strong> \u73AF\u5883\u53D8\u91CF\u6DFB\u52A0\uFF1A<code>KV_ID</code> = 32 \u4F4D\u771F\u5B9E ID\u3002<br/><em>\uFF08\u53CC\u91CD\u6CE8\u5165\u540E\uFF0C\u6BCF\u6B21 GitHub \u81EA\u52A8\u53D1\u5305\u5373\u53EF\u6C38\u4E45\u9501\u5B9A KV \u7ED1\u5B9A\uFF0C\u675C\u7EDD\u88AB\u5B98\u65B9 CI \u5F3A\u5236\u6E05\u7A7A\uFF01\uFF09</em>"),f.push("\u{1F4A1} <strong>\u7EC8\u6781\u514D\u6298\u817E\u63A8\u8350</strong>\uFF1A\u76F4\u63A5\u6539\u7528 <strong>Cloudflare Pages</strong> \u90E8\u7F72\uFF01Pages \u67B6\u6784\u4E0B\u7ED1\u5B9A\u4E00\u6B21 KV \u6C38\u751F\u4E0D\u6389\uFF0C\u65E0\u9700\u4EFB\u4F55 KV_ID \u4E0E\u6784\u5EFA\u914D\u7F6E\uFF01"),f.push("\u70B9\u51FB <strong>\u4FDD\u5B58\u5E76\u90E8\u7F72</strong>\uFF0C\u5B8C\u6210\u540E\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5237\u65B0\u9875\u9762\u3002")),`<!DOCTYPE html>
+</html>`}function _t({hasKV:e=!1,hasAdmin:t=!1,hasKvId:o=!1,isPages:n=!1}={}){let a="\u7CFB\u7EDF\u521D\u59CB\u5316\u914D\u7F6E\u672A\u5B8C\u6210",s=n?"Cloudflare Pages":"Cloudflare Workers",i=`\u5F53\u524D\u68C0\u6D4B\u5230\u8FD0\u884C\u73AF\u5883\u4E3A <strong>${s}</strong>\uFF0C\u8BF7\u6309\u4E0B\u65B9\u6307\u5F15\u5B8C\u6210\u57FA\u7840\u914D\u7F6E`,c="\u26A1",d="";!e&&!t?(a="\u672A\u7ED1\u5B9A KV \u4E14\u672A\u914D\u7F6E\u5BC6\u7801",c="\u26A0\uFE0F",d=`\u7CFB\u7EDF\u68C0\u6D4B\u5230\u5F53\u524D\u5C1A\u672A\u7ED1\u5B9A <code>KV</code> \u6570\u636E\u5E93\uFF0C\u4E5F\u672A\u914D\u7F6E <code>ADMIN</code> \u5BC6\u7801\u3002\u8BF7\u524D\u5F80 ${s} \u63A7\u5236\u53F0\u5B8C\u6210\u5FC5\u8981\u8BBE\u7F6E\u3002`):e?(a="\u672A\u914D\u7F6E\u7BA1\u7406\u5458\u5BC6\u7801",c="\u{1F510}",d="\u7CFB\u7EDF\u672A\u68C0\u6D4B\u5230 <code>ADMIN</code> \u73AF\u5883\u53D8\u91CF\u3002\u4E3A\u4FDD\u969C\u8282\u70B9\u4E0E\u8BA2\u9605\u5B89\u5168\uFF0C\u5FC5\u987B\u5148\u5728\u63A7\u5236\u53F0\u8BBE\u7F6E\u7BA1\u7406\u5458\u5BC6\u7801\u3002"):(a="\u672A\u7ED1\u5B9A KV \u547D\u540D\u7A7A\u95F4",c="\u{1F5C4}\uFE0F",d=n?"\u7CFB\u7EDF\u68C0\u6D4B\u5230\u5C1A\u672A\u7ED1\u5B9A <code>KV</code> \u547D\u540D\u7A7A\u95F4\u3002Pages \u90E8\u7F72\u4EC5\u9700\u5728\u51FD\u6570\u8BBE\u7F6E\u4E2D\u7ED1\u5B9A\u4E00\u6B21\u5373\u53EF\u7EC8\u8EAB\u751F\u6548\u3002":"\u7CFB\u7EDF\u68C0\u6D4B\u5230\u5C1A\u672A\u7ED1\u5B9A <code>KV</code> \u547D\u540D\u7A7A\u95F4\u3002\u82E5\u60A8\u4F7F\u7528 GitHub \u81EA\u52A8\u53D1\u5305\uFF0C\u8BF7\u52A1\u5FC5\u540C\u65F6\u914D\u7F6E <code>KV_ID</code> \u73AF\u5883\u53D8\u91CF\u4EE5\u9632\u6B62\u6BCF\u6B21\u53D1\u5E03\u88AB\u89E3\u7ED1\u3002");let u=[];return n?(e||(u.push("\u8FDB\u5165 Cloudflare \u63A7\u5236\u53F0 -> <strong>Workers \u548C Pages</strong> -> \u70B9\u51FB\u8FDB\u5165\u5F53\u524D Pages \u9879\u76EE\u3002"),u.push("\u8FDB\u5165 <strong>\u8BBE\u7F6E (Settings)</strong> -> \u70B9\u51FB <strong>\u51FD\u6570 (Functions)</strong> -> \u4E0B\u6ED1\u81F3 <strong>KV \u547D\u540D\u7A7A\u95F4\u7ED1\u5B9A</strong>\u3002"),u.push("\u70B9\u51FB <strong>\u6DFB\u52A0\u7ED1\u5B9A (Add binding)</strong>\uFF1A\u53D8\u91CF\u540D\u79F0\u4E25\u683C\u586B\u5199\u4E3A <code>KV</code>\uFF0C\u9009\u62E9\u4F60\u521B\u5EFA\u597D\u7684 KV \u7A7A\u95F4\u5E76\u4FDD\u5B58\u3002<em>\uFF08Pages \u5929\u751F\u6C38\u4E45\u9501\u5B9A\u7ED1\u5B9A\uFF0C\u65E0\u9700\u914D\u7F6E KV_ID\uFF01\uFF09</em>")),t||u.push("\u5728 Pages \u9879\u76EE\u8BBE\u7F6E -> \u8FDB\u5165 <strong>\u73AF\u5883\u53D8\u91CF (Environment variables)</strong> -> \u70B9\u51FB <strong>\u6DFB\u52A0\u53D8\u91CF</strong>\uFF1A\u53D8\u91CF\u540D\u586B <code>ADMIN</code>\uFF0C\u503C\u586B\u4F60\u7684\u767B\u5F55\u5BC6\u7801\u3002"),u.push("\u914D\u7F6E\u5B8C\u6210\u540E\u70B9\u51FB <strong>\u4FDD\u5B58\u5E76\u90E8\u7F72</strong>\uFF0C\u5B8C\u6210\u540E\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5237\u65B0\u9875\u9762\u5373\u53EF\u8FDB\u5165\u7CFB\u7EDF\u3002")):(u.push("\u767B\u5F55 Cloudflare \u63A7\u5236\u53F0 -> <strong>Workers \u548C Pages</strong> -> \u70B9\u51FB\u8FDB\u5165\u5F53\u524D Worker\u3002"),u.push("\u5207\u6362\u5230 <strong>\u8BBE\u7F6E (Settings)</strong> \u9009\u9879\u5361 -> \u70B9\u51FB <strong>\u53D8\u91CF\u4E0E\u673A\u5BC6 (Variables and Secrets)</strong>\u3002"),e||u.push("\u5728 <strong>KV \u547D\u540D\u7A7A\u95F4\u7ED1\u5B9A</strong> \u533A\u57DF\u70B9\u51FB\u6DFB\u52A0\u7ED1\u5B9A\uFF1A\u53D8\u91CF\u540D\u79F0\u5FC5\u987B\u586B\u5199 <code>KV</code>\uFF0C\u9009\u62E9\u5BF9\u5E94\u7684 KV \u7A7A\u95F4\u3002"),t||u.push("\u5728 <strong>\u73AF\u5883\u53D8\u91CF\u4E0E\u673A\u5BC6</strong> \u533A\u57DF\u70B9\u51FB\u6DFB\u52A0\uFF1A\u53D8\u91CF\u540D\u79F0\u586B\u5199 <code>ADMIN</code>\uFF0C\u503C\u586B\u5199\u60A8\u7684\u7BA1\u7406\u5BC6\u7801\u3002"),o||u.push("<strong>\u3010\u91CD\u8981\u9632\u89E3\u7ED1\u53D8\u91CF KV_ID\u3011</strong>\uFF1A\u524D\u5F80\u63A7\u5236\u53F0 <strong>\u5B58\u50A8\u4E0E\u6570\u636E\u5E93 -> KV</strong> \u590D\u5236 <code>KV</code> \u7A7A\u95F4\u7684 32 \u4F4D\u771F\u5B9E ID\u3002<br/>\u5728 Worker <strong>\u8BBE\u7F6E -> \u6784\u5EFA (Build) -> \u6784\u5EFA\u73AF\u5883\u53D8\u91CF</strong> \u6DFB\u52A0\uFF1A<code>KV_ID</code> = 32 \u4F4D\u771F\u5B9E ID\uFF1B<br/>\u540C\u65F6\u5728 <strong>\u53D8\u91CF\u4E0E\u673A\u5BC6</strong> \u73AF\u5883\u53D8\u91CF\u6DFB\u52A0\uFF1A<code>KV_ID</code> = 32 \u4F4D\u771F\u5B9E ID\u3002<br/><em>\uFF08\u53CC\u91CD\u6CE8\u5165\u540E\uFF0C\u6BCF\u6B21 GitHub \u81EA\u52A8\u53D1\u5305\u5373\u53EF\u6C38\u4E45\u9501\u5B9A KV \u7ED1\u5B9A\uFF0C\u675C\u7EDD\u88AB\u5B98\u65B9 CI \u5F3A\u5236\u6E05\u7A7A\uFF01\uFF09</em>"),u.push("\u{1F4A1} <strong>\u7EC8\u6781\u514D\u6298\u817E\u63A8\u8350</strong>\uFF1A\u76F4\u63A5\u6539\u7528 <strong>Cloudflare Pages</strong> \u90E8\u7F72\uFF01Pages \u67B6\u6784\u4E0B\u7ED1\u5B9A\u4E00\u6B21 KV \u6C38\u751F\u4E0D\u6389\uFF0C\u65E0\u9700\u4EFB\u4F55 KV_ID \u4E0E\u6784\u5EFA\u914D\u7F6E\uFF01"),u.push("\u70B9\u51FB <strong>\u4FDD\u5B58\u5E76\u90E8\u7F72</strong>\uFF0C\u5B8C\u6210\u540E\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5237\u65B0\u9875\u9762\u3002")),`<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -591,7 +594,7 @@ var Gt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",qt=(e=
 </head>
 <body>
   <div class="card">
-    <div class="card-icon">${r}</div>
+    <div class="card-icon">${c}</div>
     <h2>${a}</h2>
     <p class="subtitle">${i}</p>
 
@@ -621,7 +624,7 @@ var Gt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",qt=(e=
     <div class="steps-container">
       <div class="steps-title">\u{1F4CB} ${s} \u4E13\u5C5E\u914D\u7F6E\u6B65\u9AA4\uFF1A</div>
       <ol class="steps-list">
-        ${f.map(b=>`<li>${b}</li>`).join("")}
+        ${u.map(h=>`<li>${h}</li>`).join("")}
       </ol>
     </div>
 
@@ -638,7 +641,7 @@ var Gt="X0qP-4iIdcUrmtGnLWw531shzKavoT8bufRMZlDHSFye2Q76CgxjBpA_Vk9YNOJE",qt=(e=
     </div>
   </div>
 </body>
-</html>`}var Be=`
+</html>`}var De=`
 :root {
   --bg-body: #f1f5f9;
   --bg-main: #f8fafc;
@@ -2171,7 +2174,7 @@ input:disabled {
     padding: 18px;
   }
 }
-`;var Ee=`
+`;var Ne=`
 // \u9875\u9762\u5185\u5168\u5C40\u7EC4\u6570\u636E
 const allGroupsData = JSON.parse(document.getElementById('data-plain-groups').textContent);
 const allCfGroupsData = JSON.parse(document.getElementById('data-cf-groups').textContent);
@@ -2575,6 +2578,7 @@ async function pasteClipboard(id) {
     if (text) {
       document.getElementById(id).value = text.trim();
       updateNodeStats();
+      if (typeof updateCfFixedHostsStats === 'function') updateCfFixedHostsStats();
       showToast('\u5DF2\u6210\u529F\u7C98\u8D34\u526A\u8D34\u677F\u5185\u5BB9\uFF01', 'success');
     } else {
       showToast('\u526A\u8D34\u677F\u4E3A\u7A7A\uFF01', 'info');
@@ -2595,6 +2599,7 @@ async function clearInput(id) {
   if (confirmed) {
     document.getElementById(id).value = '';
     updateNodeStats();
+    if (typeof updateCfFixedHostsStats === 'function') updateCfFixedHostsStats();
     showToast('\u5DF2\u6E05\u7A7A\u5185\u5BB9', 'info');
   }
 }
@@ -2739,6 +2744,148 @@ async function deleteGroup(id) {
 // ==========================================
 // CF \u4F18\u9009\u8BA2\u9605\u7EC4\u6A21\u6001\u7A97\u53E3\u53CA\u63D0\u4EA4\u7BA1\u7406
 // ==========================================
+function updateCfFixedHostsStats() {
+  const textarea = document.getElementById('form-cf-group-fixed-hosts');
+  const statsEl = document.getElementById('cf-fixed-hosts-stats');
+  if (!textarea || !statsEl) return;
+  const val = textarea.value || '';
+  const charCount = val.length;
+  const lines = val ? val.split('\\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('//') && !l.startsWith(';')).length : 0;
+  statsEl.innerText = charCount + ' \u4E2A\u5B57\u7B26 | ' + lines + ' \u884C';
+}
+
+function toggleCfApiSourcesState() {
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  const sourcesEl = document.getElementById('global-sources-text');
+  const hintEl = document.getElementById('cf-api-sources-hint');
+  if (!useApiEl || !sourcesEl) return;
+  const enabled = useApiEl.checked;
+  sourcesEl.style.opacity = enabled ? '1' : '0.5';
+  if (hintEl) {
+    hintEl.innerHTML = enabled
+      ? '<span>\u{1F4A1} \u4E00\u884C\u4E00\u4E2A\u63A5\u53E3\u6E90\uFF08\u683C\u5F0F\uFF1A<code>\u540D\u79F0,URL</code> \u6216\u5355\u7EAF <code>URL</code>\uFF0C\u4E5F\u652F\u6301\u76F4\u63A5\u586B\u5199 IP/\u57DF\u540D\uFF09\u3002\u5982\u53EA\u9700\u4E0A\u65B9\u56FA\u5B9A IP/\u57DF\u540D\uFF0C\u53EF\u53D6\u6D88\u52FE\u9009\u201C\u542F\u7528 API \u63A5\u53E3\u6E90\u62C9\u53D6\u201D</span>'
+      : '<span style="color: #7e22ce; font-weight: 600;">\u{1F3AF} \u5F53\u524D\u5DF2\u5173\u95ED API \u62C9\u53D6\uFF1A\u4EC5\u4F7F\u7528\u4E0A\u65B9\u201C\u56FA\u5B9A\u4F18\u9009 IP / \u57DF\u540D\u201D\u751F\u6210\u8282\u70B9\uFF0C\u4E0D\u8BF7\u6C42\u5916\u90E8\u63A5\u53E3\u3002</span>';
+  }
+}
+
+function isValidDomainOrHostToken(rawToken) {
+  if (!rawToken || typeof rawToken !== 'string') return false;
+  let clean = rawToken.trim();
+  if (!clean || /^https?:\\/\\//i.test(clean) || clean.includes('://')) return false;
+  // \u53BB\u9664\u7AEF\u53E3\uFF08IPv6 [::]:port \u6216 host:port\uFF09
+  if (clean.startsWith('[')) {
+    const m = clean.match(/^\\[([^\\]]+)\\](?::(\\d+))?$/);
+    if (!m) return false;
+    if (m[2] && (parseInt(m[2], 10) <= 0 || parseInt(m[2], 10) > 65535)) return false;
+    clean = m[1];
+  } else if (!clean.includes(':') || (clean.match(/:/g) || []).length === 1) {
+    const colonIdx = clean.lastIndexOf(':');
+    if (colonIdx !== -1) {
+      const portStr = clean.slice(colonIdx + 1);
+      if (!/^\\d+$/.test(portStr) || parseInt(portStr, 10) <= 0 || parseInt(portStr, 10) > 65535) return false;
+      clean = clean.slice(0, colonIdx);
+    }
+  }
+  if (isValidIPOrCIDR(clean)) return true;
+  if (clean.length > 253 || !clean.includes('.')) return false;
+  const labels = clean.split('.');
+  if (labels.some(l => !l || l.length > 63 || !/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(l))) return false;
+  if (/^\\d+$/.test(labels[labels.length - 1])) return false;
+  return true;
+}
+
+function formatSourceLine(s) {
+  if (!s) return '';
+  if (s.content) {
+    return s.name ? (s.name + ',' + s.content) : s.content;
+  }
+  return (s.name && !s.name.startsWith('\u6E90-') && !s.name.startsWith('\u4F18\u9009\u6E90')) ? (s.name + ',' + s.url) : (s.url || '');
+}
+
+function parseGlobalSourcesText(rawText, isTestMode = false, referenceSources = allSourcesData) {
+  const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
+  const expandedLines = [];
+  for (const l of rawLines) {
+    const urlMatches = l.match(/https?:\\/\\/[^\\s]+/gi);
+    if (urlMatches && urlMatches.length > 1 && !l.includes(',')) {
+      urlMatches.forEach(u => expandedLines.push(u));
+    } else {
+      expandedLines.push(l);
+    }
+  }
+
+  const parsedSources = [];
+  let counter = 1;
+
+  for (const line of expandedLines) {
+    if (line.startsWith('#') || line.startsWith('//') || line.startsWith(';')) continue;
+    let srcName = '';
+    let srcTarget = '';
+
+    if (line.includes(',')) {
+      const parts = line.split(',');
+      // \u517C\u5BB9 IP,\u7AEF\u53E3,\u5907\u6CE8 \u683C\u5F0F
+      if (parts.length >= 2 && /^\\d+$/.test(parts[1].trim()) && isValidDomainOrHostToken(parts[0].trim())) {
+        srcTarget = line;
+      } else {
+        srcName = parts[0].trim();
+        srcTarget = parts.slice(1).join(',').trim();
+      }
+    } else {
+      srcTarget = line.trim();
+    }
+
+    if (srcTarget.startsWith('http://') || srcTarget.startsWith('https://')) {
+      let srcId = isTestMode ? ('test_src_' + counter) : '';
+      if (!isTestMode) {
+        const existing = (referenceSources || []).find(s => s && s.url === srcTarget);
+        if (existing) {
+          srcId = existing.id;
+          if (!srcName) srcName = existing.name;
+        } else {
+          srcId = 'src_' + counter + '_' + generateRandomString(6).toLowerCase();
+        }
+      }
+      if (!srcName) {
+        if (srcTarget.includes('ips-v4')) srcName = 'Cloudflare IPv4';
+        else if (srcTarget.includes('ips-v6')) srcName = 'Cloudflare IPv6';
+        else if (srcTarget.includes('client/v4/ips')) srcName = 'Cloudflare \u5B98\u65B9 IP';
+        else if (srcTarget.includes('ipdb.api.030101.xyz')) {
+          if (srcTarget.includes('bestproxy')) srcName = 'IPDB \u4F18\u8D28\u53CD\u4EE3';
+          else if (srcTarget.includes('cfv4')) srcName = 'IPDB CFv4\u53CD\u4EE3';
+          else srcName = 'IPDB \u4F18\u9009 IP';
+        } else if (srcTarget.includes('wetest.vip')) {
+          srcName = 'Wetest \u4F18\u9009 IP';
+        } else srcName = '\u4F18\u9009\u6E90 ' + counter;
+      }
+      parsedSources.push({
+        id: srcId.toLowerCase(),
+        name: srcName || ('\u4F18\u9009\u6E90 ' + counter),
+        url: srcTarget,
+        enabled: true
+      });
+      counter++;
+    } else {
+      // \u68C0\u67E5\u662F\u5426\u4E3A\u76F4\u63A5\u586B\u5199\u7684\u56FA\u5B9A IP / CIDR / \u57DF\u540D\uFF08\u652F\u6301 #\u5907\u6CE8\u3001\u9017\u53F7/\u7A7A\u683C\u5206\u9694\u7AEF\u53E3\uFF09
+      const hostOnly = srcTarget.split('#')[0].split(',')[0].trim().split(/\\s+/)[0].trim();
+      if (isValidDomainOrHostToken(hostOnly)) {
+        const srcId = isTestMode
+          ? ('test_fixed_' + counter)
+          : ('src_fixed_' + counter + '_' + generateRandomString(6).toLowerCase());
+        parsedSources.push({
+          id: srcId.toLowerCase(),
+          name: srcName || '',
+          content: srcTarget,
+          enabled: true
+        });
+        counter++;
+      }
+    }
+  }
+
+  return parsedSources;
+}
+
 function openAddCfGroupModal() {
   document.getElementById('modal-cf-group-title').innerText = '\u6DFB\u52A0\u65B0 CF \u4F18\u9009\u8BA2\u9605';
   document.getElementById('form-cf-group-id').value = generateRandomString(12, 33).toLowerCase();
@@ -2747,10 +2894,16 @@ function openAddCfGroupModal() {
   const countryEl = document.getElementById('form-cf-group-allowed-countries');
   if (countryEl) countryEl.value = '';
   document.getElementById('form-cf-group-base').value = '';
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  if (fixedHostsEl) fixedHostsEl.value = '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  if (useApiEl) useApiEl.checked = true;
   const sourcesTextEl = document.getElementById('global-sources-text');
   if (sourcesTextEl) {
-    sourcesTextEl.value = allSourcesData.map(s => (s.name && !s.name.startsWith('\u6E90-') && !s.name.startsWith('\u4F18\u9009\u6E90') ? (s.name + ',' + s.url) : s.url)).join('\\n');
+    sourcesTextEl.value = allSourcesData.map(formatSourceLine).filter(Boolean).join('\\n');
   }
+  toggleCfApiSourcesState();
+  updateCfFixedHostsStats();
   document.getElementById('cf-group-modal').classList.add('active');
 }
 
@@ -2763,11 +2916,27 @@ function openEditCfGroupModal(id) {
   const countryEl = document.getElementById('form-cf-group-allowed-countries');
   if (countryEl) countryEl.value = (target && Array.isArray(target.allowedCountries)) ? target.allowedCountries.join(', ') : '';
   document.getElementById('form-cf-group-base').value = target ? (target.baseVless || '') : '';
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  if (fixedHostsEl) fixedHostsEl.value = target ? (target.fixedHosts || '') : '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  if (useApiEl) useApiEl.checked = target ? (target.useApiSources !== false) : true;
   
   const sourcesTextEl = document.getElementById('global-sources-text');
   if (sourcesTextEl) {
-    sourcesTextEl.value = allSourcesData.map(s => (s.name && !s.name.startsWith('\u6E90-') && !s.name.startsWith('\u4F18\u9009\u6E90') ? (s.name + ',' + s.url) : s.url)).join('\\n');
+    let groupSourcesToDisplay = allSourcesData;
+    if (target && Array.isArray(target.sources) && target.sources.length > 0) {
+      if (typeof target.sources[0] === 'object') {
+        groupSourcesToDisplay = target.sources;
+      } else {
+        const targetIds = target.sources.map(sid => String(sid).toLowerCase());
+        const matched = allSourcesData.filter(s => s && s.id && targetIds.includes(String(s.id).toLowerCase()));
+        if (matched.length > 0) groupSourcesToDisplay = matched;
+      }
+    }
+    sourcesTextEl.value = groupSourcesToDisplay.map(formatSourceLine).filter(Boolean).join('\\n');
   }
+  toggleCfApiSourcesState();
+  updateCfFixedHostsStats();
   document.getElementById('cf-group-modal').classList.add('active');
 }
 
@@ -2816,82 +2985,44 @@ async function submitCfGroupForm(e) {
     }
   }
 
-  // 1. \u5982\u679C\u5728\u5F39\u7A97\u5185\u7F16\u8F91\u4E86\u4F18\u9009\u6E90\u6587\u672C\u57DF\uFF0C\u4E00\u5E76\u540C\u6B65\u4FDD\u5B58\u4F18\u9009\u6E90
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  const fixedHosts = fixedHostsEl ? fixedHostsEl.value.trim() : '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  const useApiSources = useApiEl ? useApiEl.checked : true;
+
+  // 1. \u89E3\u6790\u5F53\u524D\u8BA2\u9605\u7EC4\u72EC\u7ACB\u7684\u4F18\u9009\u63A5\u53E3\u6E90\uFF08\u4EC5\u4FDD\u5B58\u5728\u5F53\u524D\u8BA2\u9605\u7EC4\u4E2D\uFF0C\u4E0D\u5F71\u54CD\u5176\u4ED6\u8BA2\u9605\u7EC4\uFF09
+  const existingGroup = allCfGroupsData.find(g => g.id.toLowerCase() === id.toLowerCase());
+  const referenceSources = (existingGroup && Array.isArray(existingGroup.sources) && existingGroup.sources.length > 0 && typeof existingGroup.sources[0] === 'object')
+    ? existingGroup.sources
+    : allSourcesData;
+
   const sourcesTextEl = document.getElementById('global-sources-text');
-  if (sourcesTextEl) {
-    const rawText = sourcesTextEl.value.trim();
-    if (rawText) {
-      // \u517C\u5BB9\u591A\u884C\u6362\u884C\u4EE5\u53CA\u5355\u884C\u5185\u4EE5\u7A7A\u683C\u3001\u5206\u53F7\u7B49\u5206\u9694\u7684\u591A\u4E2A URL
-      const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
-      const expandedLines = [];
-      for (const l of rawLines) {
-        const urlMatches = l.match(/https?:\\/\\/[^\\s]+/gi);
-        if (urlMatches && urlMatches.length > 1 && !l.includes(',')) {
-          urlMatches.forEach(u => expandedLines.push(u));
-        } else {
-          expandedLines.push(l);
-        }
-      }
-      const parsedSources = [];
-      let counter = 1;
-
-      for (const line of expandedLines) {
-        let srcName = '';
-        let srcUrl = '';
-        let srcId = '';
-
-        if (line.includes(',')) {
-          const parts = line.split(',');
-          srcName = parts[0].trim();
-          srcUrl = parts.slice(1).join(',').trim();
-        } else {
-          srcUrl = line.trim();
-        }
-
-        if (srcUrl.startsWith('http://') || srcUrl.startsWith('https://')) {
-          const existing = allSourcesData.find(s => s.url === srcUrl);
-          if (existing) {
-            srcId = existing.id;
-            if (!srcName) srcName = existing.name;
-          } else {
-            srcId = 'src_' + counter + '_' + generateRandomString(6).toLowerCase();
-            if (!srcName) {
-              if (srcUrl.includes('ips-v4')) srcName = 'Cloudflare IPv4';
-              else if (srcUrl.includes('ips-v6')) srcName = 'Cloudflare IPv6';
-              else if (srcUrl.includes('client/v4/ips')) srcName = 'Cloudflare \u5B98\u65B9 IP';
-              else if (srcUrl.includes('ipdb.api.030101.xyz')) {
-                if (srcUrl.includes('bestproxy')) srcName = 'IPDB \u4F18\u8D28\u53CD\u4EE3';
-                else if (srcUrl.includes('cfv4')) srcName = 'IPDB CFv4\u53CD\u4EE3';
-                else srcName = 'IPDB \u4F18\u9009 IP';
-              } else if (srcUrl.includes('wetest.vip')) {
-                srcName = 'Wetest \u4F18\u9009 IP';
-              } else srcName = '\u4F18\u9009\u6E90 ' + counter;
-            }
-          }
-          parsedSources.push({
-            id: srcId.toLowerCase(),
-            name: srcName || ('\u4F18\u9009\u6E90 ' + counter),
-            url: srcUrl,
-            enabled: true
-          });
-          counter++;
-        }
-      }
-
-      if (parsedSources.length === 0) {
-        showToast('\u4F18\u9009\u6E90\u914D\u7F6E\u4E2D\u672A\u8BC6\u522B\u5230\u6709\u6548\u7684 http:// \u6216 https:// \u63A5\u53E3\u5730\u5740\uFF01', 'error');
-        return;
-      }
-
-      await fetch('/api/sources', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sources: parsedSources })
-      });
+  const rawSourcesText = sourcesTextEl ? sourcesTextEl.value.trim() : '';
+  let groupSources = [];
+  if (rawSourcesText) {
+    groupSources = parseGlobalSourcesText(rawSourcesText, false, referenceSources);
+    if (useApiSources && groupSources.length === 0) {
+      showToast('\u4F18\u9009\u6E90\u914D\u7F6E\u4E2D\u672A\u8BC6\u522B\u5230\u6709\u6548\u7684\u63A5\u53E3 URL \u6216 IP/\u57DF\u540D\uFF01', 'error');
+      return;
     }
   }
 
-  // 2. \u4FDD\u5B58 CF \u4F18\u9009\u8BA2\u9605
+  let effectiveUseApi = useApiSources;
+  if (effectiveUseApi && groupSources.length === 0) {
+    if (!fixedHosts) {
+      showToast('\u8BF7\u81F3\u5C11\u586B\u5199\u56FA\u5B9A\u4F18\u9009 IP/\u57DF\u540D\uFF0C\u6216\u5728\u4F18\u9009\u63A5\u53E3\u6E90\u914D\u7F6E\u4E2D\u8F93\u5165\u81F3\u5C11\u4E00\u4E2A\u6709\u6548\u7684 API \u5730\u5740\uFF01', 'error');
+      return;
+    }
+    // \u5DF2\u6E05\u7A7A API \u6E90\u6846\u4E14\u586B\u5199\u4E86\u56FA\u5B9A IP/\u57DF\u540D\u65F6\uFF0C\u81EA\u52A8\u5173\u95ED API \u62C9\u53D6\u907F\u514D\u56DE\u9000\u5230\u9ED8\u8BA4\u5168\u5C40\u6E90
+    effectiveUseApi = false;
+  }
+
+  if (!effectiveUseApi && !fixedHosts) {
+    showToast('\u5DF2\u5173\u95ED API \u63A5\u53E3\u6E90\u62C9\u53D6\uFF0C\u8BF7\u81F3\u5C11\u586B\u5199\u4E00\u4E2A\u56FA\u5B9A\u4F18\u9009 IP \u6216\u57DF\u540D\uFF01', 'error');
+    return;
+  }
+
+  // 2. \u4FDD\u5B58 CF \u4F18\u9009\u8BA2\u9605\uFF08\u72EC\u7ACB\u5B58\u50A8\u8BE5\u5206\u7EC4\u7684 sources\uFF09
   const rawCountries = document.getElementById('form-cf-group-allowed-countries') ? document.getElementById('form-cf-group-allowed-countries').value.trim() : '';
   const allowedCountries = rawCountries ? rawCountries.split(',').map(c => c.trim().toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)) : [];
 
@@ -2899,7 +3030,7 @@ async function submitCfGroupForm(e) {
     const res = await fetch('/api/cf-groups', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, name, maxViews, baseVless, sources: [], allowedCountries })
+      body: JSON.stringify({ id, name, maxViews, baseVless, fixedHosts, useApiSources: effectiveUseApi, sources: groupSources, allowedCountries })
     });
 
     if (res.ok) {
@@ -3044,61 +3175,19 @@ function copyTestResultContent() {
   copyStringToClipboard(content, '\u5DF2\u6210\u529F\u590D\u5236\u5168\u90E8\u751F\u6210\u8282\u70B9\u5230\u526A\u8D34\u677F\uFF01');
 }
 
-// 1. \u5728\u5F39\u7A97\u62BD\u5C49\u5185\u6D4B\u8BD5\u5F53\u524D\u7F16\u8F91\u7684\u6A21\u677F\u8282\u70B9\u4E0E\u4F18\u9009\u6E90
+// 1. \u5728\u5F39\u7A97\u62BD\u5C49\u5185\u6D4B\u8BD5\u5F53\u524D\u7F16\u8F91\u7684\u6A21\u677F\u8282\u70B9\u3001\u56FA\u5B9A IP/\u57DF\u540D\u4E0E\u4F18\u9009\u6E90
 async function testModalCfNodes() {
   const baseVless = document.getElementById('form-cf-group-base').value.trim();
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  const fixedHosts = fixedHostsEl ? fixedHostsEl.value.trim() : '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  const useApiSources = useApiEl ? useApiEl.checked : true;
   const rawText = document.getElementById('global-sources-text').value.trim();
-  if (!rawText) {
-    showToast('\u8BF7\u5148\u5728\u6587\u672C\u6846\u4E2D\u914D\u7F6E\u81F3\u5C11\u4E00\u4E2A\u4F18\u9009\u6E90\uFF01', 'error');
+
+  const parsedSources = (useApiSources && rawText) ? parseGlobalSourcesText(rawText, true) : [];
+  if (!fixedHosts && (!useApiSources || parsedSources.length === 0)) {
+    showToast('\u8BF7\u5148\u586B\u5199\u81F3\u5C11\u4E00\u4E2A\u56FA\u5B9A\u4F18\u9009 IP/\u57DF\u540D\uFF0C\u6216\u542F\u7528\u5E76\u914D\u7F6E\u4F18\u9009 API \u63A5\u53E3\u6E90\uFF01', 'error');
     return;
-  }
-
-  // \u517C\u5BB9\u591A\u884C\u6362\u884C\u4EE5\u53CA\u5355\u884C\u5185\u4EE5\u7A7A\u683C\u3001\u5206\u53F7\u7B49\u5206\u9694\u7684\u591A\u4E2A URL
-  const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
-  const expandedLines = [];
-  for (const l of rawLines) {
-    const urlMatches = l.match(/https?:\\/\\/[^\\s]+/gi);
-    if (urlMatches && urlMatches.length > 1 && !l.includes(',')) {
-      urlMatches.forEach(u => expandedLines.push(u));
-    } else {
-      expandedLines.push(l);
-    }
-  }
-
-  const parsedSources = [];
-  let counter = 1;
-
-  for (const line of expandedLines) {
-    let srcName = '';
-    let srcUrl = '';
-    if (line.includes(',')) {
-      const parts = line.split(',');
-      srcName = parts[0].trim();
-      srcUrl = parts.slice(1).join(',').trim();
-    } else {
-      srcUrl = line.trim();
-    }
-    if (srcUrl.startsWith('http://') || srcUrl.startsWith('https://')) {
-      if (!srcName) {
-        if (srcUrl.includes('ips-v4')) srcName = 'Cloudflare IPv4';
-        else if (srcUrl.includes('ips-v6')) srcName = 'Cloudflare IPv6';
-        else if (srcUrl.includes('client/v4/ips')) srcName = 'Cloudflare \u5B98\u65B9 IP';
-        else if (srcUrl.includes('ipdb.api.030101.xyz')) {
-          if (srcUrl.includes('bestproxy')) srcName = 'IPDB \u4F18\u8D28\u53CD\u4EE3';
-          else if (srcUrl.includes('cfv4')) srcName = 'IPDB CFv4\u53CD\u4EE3';
-          else srcName = 'IPDB \u4F18\u9009 IP';
-        } else if (srcUrl.includes('wetest.vip')) {
-          srcName = 'Wetest \u4F18\u9009 IP';
-        } else srcName = '\u4F18\u9009\u6E90 ' + counter;
-      }
-      parsedSources.push({
-        id: 'test_src_' + counter,
-        name: srcName,
-        url: srcUrl,
-        enabled: true
-      });
-      counter++;
-    }
   }
 
   const btn = document.getElementById('btn-test-modal-nodes');
@@ -3107,11 +3196,11 @@ async function testModalCfNodes() {
   btn.disabled = true;
 
   try {
-    showToast('\u6B63\u5728\u5E76\u53D1\u6293\u53D6\u4F18\u9009\u6E90\u5E76\u751F\u6210\u8282\u70B9...', 'info', 1800);
+    showToast(useApiSources ? '\u6B63\u5728\u5E76\u53D1\u6293\u53D6\u4F18\u9009\u6E90\u5E76\u751F\u6210\u8282\u70B9...' : '\u6B63\u5728\u6839\u636E\u56FA\u5B9A IP/\u57DF\u540D\u751F\u6210\u8282\u70B9...', 'info', 1800);
     const res = await fetch('/api/test-cf-nodes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseVless, sources: parsedSources })
+      body: JSON.stringify({ baseVless, fixedHosts, useApiSources, sources: parsedSources })
     });
 
     const data = await res.json();
@@ -3138,6 +3227,8 @@ async function testCfGroup(id) {
   const target = allCfGroupsData.find(g => g.id.toLowerCase() === String(id).toLowerCase());
   const name = target ? target.name : id;
   const baseVless = target ? (target.baseVless || '') : '';
+  const fixedHosts = target ? (target.fixedHosts || '') : '';
+  const useApiSources = target ? (target.useApiSources !== false) : true;
   const sources = target && Array.isArray(target.sources) ? target.sources : [];
 
   showToast('\u6B63\u5728\u6D4B\u8BD5\u3010' + name + '\u3011\u4F18\u9009\u8282\u70B9\u751F\u6210...', 'info', 1800);
@@ -3145,7 +3236,7 @@ async function testCfGroup(id) {
     const res = await fetch('/api/test-cf-nodes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseVless, sources })
+      body: JSON.stringify({ baseVless, fixedHosts, useApiSources, sources })
     });
 
     const data = await res.json();
@@ -4489,7 +4580,7 @@ async function handleLogout() {
     window.location.href = '/logout';
   }
 }
-`;function wt(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Le(e,t,o){return`
+`;function Tt(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Re(e,t,o){return`
     <!-- \u89C6\u56FE 1: \u666E\u901A\u8BA2\u9605\u7BA1\u7406 -->
     <section class="tab-content active" id="tab-custom-sub">
       <div class="section-card">
@@ -4531,35 +4622,35 @@ async function handleLogout() {
                     \u6682\u65E0\u666E\u901A\u8BA2\u9605\uFF0C\u70B9\u51FB\u53F3\u4E0A\u89D2 \u201C+ \u6DFB\u52A0\u65B0\u8BA2\u9605\u201D \u5F00\u59CB\u521B\u5EFA
                   </td>
                 </tr>
-              `:o.map((n,a)=>{let s=`${e}/${n.id}${t?`?token=${encodeURIComponent(t)}`:""}`,i=n.maxViews!==void 0&&n.maxViews!==null&&n.maxViews>0?n.maxViews:0,r=n.views||0,d=wt(n.name||"\u672A\u547D\u540D\u8BA2\u9605"),f=wt(n.id),b=n.nodes?n.nodes.split(`
-`).map(l=>l.trim()).filter(Boolean).length:0;return`
-                  <tr class="plain-table-row" data-index="${a}" data-id="${f}">
+              `:o.map((n,a)=>{let s=`${e}/${n.id}${t?`?token=${encodeURIComponent(t)}`:""}`,i=n.maxViews!==void 0&&n.maxViews!==null&&n.maxViews>0?n.maxViews:0,c=n.views||0,d=Tt(n.name||"\u672A\u547D\u540D\u8BA2\u9605"),u=Tt(n.id),h=n.nodes?n.nodes.split(`
+`).map(p=>p.trim()).filter(Boolean).length:0;return`
+                  <tr class="plain-table-row" data-index="${a}" data-id="${u}">
                     <td class="checkbox-cell">
-                      <input type="checkbox" class="table-checkbox plain-row-checkbox" value="${f}" onchange="updateBatchSelection('plain')" />
+                      <input type="checkbox" class="table-checkbox plain-row-checkbox" value="${u}" onchange="updateBatchSelection('plain')" />
                     </td>
                     <td>
                       <div class="copy-box" style="gap: 6px;">
-                        <input type="text" class="copy-input" id="plain-link-${a}" value="${wt(s)}" readonly style="padding: 6px 10px; font-size: 12px; width: 100%; min-width: 160px;" />
+                        <input type="text" class="copy-input" id="plain-link-${a}" value="${Tt(s)}" readonly style="padding: 6px 10px; font-size: 12px; width: 100%; min-width: 160px;" />
                         <button class="btn-action" style="height: 32px; padding: 0 10px; font-size: 12px; flex-shrink: 0;" onclick="copyText('plain-link-${a}')">\u{1F4CB} \u590D\u5236</button>
                       </div>
                     </td>
                     <td style="white-space: nowrap;">
                       ${i>0?`
                         <span class="node-count-badge badge-limit">
-                          \u{1F525} ${r} / ${i} \u6B21
+                          \u{1F525} ${c} / ${i} \u6B21
                         </span>
                       `:`
                         <span class="node-count-badge badge-unlimited">
-                          \u267E\uFE0F \u65E0\u9650\u5236 (${r} \u6B21)
+                          \u267E\uFE0F \u65E0\u9650\u5236 (${c} \u6B21)
                         </span>
                       `}
                     </td>
                     <td style="font-weight: 600; color: var(--text-title); font-size: 14px;" title="${d}">
                       <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                         <span>${d}</span>
-                        ${b>0?`
+                        ${h>0?`
                           <span class="node-count-badge" style="background: #eef2ff; color: #4338ca; font-size: 11px;">
-                            \u{1F4E6} ${b} \u4E2A\u8282\u70B9
+                            \u{1F4E6} ${h} \u4E2A\u8282\u70B9
                           </span>
                         `:`
                           <span class="node-count-badge" style="background: #fee2e2; color: #b91c1c; font-size: 11px;">
@@ -4567,16 +4658,16 @@ async function handleLogout() {
                           </span>
                         `}
                         ${n.allowedCountries&&n.allowedCountries.length>0?`
-                          <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px;" title="\u4EC5\u5F00\u653E\u6307\u5B9A\u56FD\u5BB6: ${wt(n.allowedCountries.join(", "))}">
-                            \u{1F30D} ${wt(n.allowedCountries.join(", "))}
+                          <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px;" title="\u4EC5\u5F00\u653E\u6307\u5B9A\u56FD\u5BB6: ${Tt(n.allowedCountries.join(", "))}">
+                            \u{1F30D} ${Tt(n.allowedCountries.join(", "))}
                           </span>
                         `:""}
                       </div>
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                       <div class="table-actions">
-                        <button class="btn-action btn-secondary" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="openEditGroupModal('${f}')">\u270F\uFE0F \u7F16\u8F91</button>
-                        <button class="btn-action btn-danger" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="deleteGroup('${f}')">\u{1F5D1}\uFE0F \u5220\u9664</button>
+                        <button class="btn-action btn-secondary" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="openEditGroupModal('${u}')">\u270F\uFE0F \u7F16\u8F91</button>
+                        <button class="btn-action btn-danger" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="deleteGroup('${u}')">\u{1F5D1}\uFE0F \u5220\u9664</button>
                       </div>
                     </td>
                   </tr>
@@ -4647,7 +4738,7 @@ async function handleLogout() {
         </form>
       </div>
     </div>
-  `}function xt(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Ae(e,t,o,n){return`
+  `}function Ct(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function _e(e,t,o,n){return`
     <!-- \u89C6\u56FE 2: CF \u4F18\u9009\u8BA2\u9605\u7BA1\u7406 -->
     <section class="tab-content" id="tab-cf-sub">
       <div class="section-card">
@@ -4689,21 +4780,22 @@ async function handleLogout() {
                     \u6682\u65E0\u72EC\u7ACB CF \u4F18\u9009\u8BA2\u9605\uFF0C\u70B9\u51FB\u53F3\u4E0A\u89D2 \u201C+ \u6DFB\u52A0\u4F18\u9009\u8BA2\u9605\u201D \u521B\u5EFA\u4E2A\u6027\u5316\u4F18\u9009\u8BA2\u9605\u7EC4
                   </td>
                 </tr>
-              `:o.map((a,s)=>{let i=`${e}/${a.id}${t?`?token=${encodeURIComponent(t)}`:""}`,r=a.maxViews!==void 0&&a.maxViews!==null&&a.maxViews>0?a.maxViews:0,d=a.views||0,f=xt(a.name||"\u672A\u547D\u540D\u4F18\u9009\u8BA2\u9605"),b=xt(a.id);return`
-                  <tr class="cf-table-row" data-index="${s}" data-id="${b}">
+              `:o.map((a,s)=>{let i=`${e}/${a.id}${t?`?token=${encodeURIComponent(t)}`:""}`,c=a.maxViews!==void 0&&a.maxViews!==null&&a.maxViews>0?a.maxViews:0,d=a.views||0,u=Ct(a.name||"\u672A\u547D\u540D\u4F18\u9009\u8BA2\u9605"),h=Ct(a.id),p=a.fixedHosts?a.fixedHosts.split(`
+`).map(g=>g.trim()).filter(g=>g&&!g.startsWith("#")&&!g.startsWith("//")&&!g.startsWith(";")).length:0,m=a.useApiSources!==!1,b=Array.isArray(a.sources)?a.sources.length:0;return`
+                  <tr class="cf-table-row" data-index="${s}" data-id="${h}">
                     <td class="checkbox-cell">
-                      <input type="checkbox" class="table-checkbox cf-row-checkbox" value="${b}" onchange="updateBatchSelection('cf')" />
+                      <input type="checkbox" class="table-checkbox cf-row-checkbox" value="${h}" onchange="updateBatchSelection('cf')" />
                     </td>
                     <td>
                       <div class="copy-box" style="gap: 6px;">
-                        <input type="text" class="copy-input" id="cf-link-${s}" value="${xt(i)}" readonly style="padding: 6px 10px; font-size: 12px; width: 100%; min-width: 160px;" />
+                        <input type="text" class="copy-input" id="cf-link-${s}" value="${Ct(i)}" readonly style="padding: 6px 10px; font-size: 12px; width: 100%; min-width: 160px;" />
                         <button class="btn-action" style="height: 32px; padding: 0 10px; font-size: 12px; flex-shrink: 0;" onclick="copyText('cf-link-${s}')">\u{1F4CB} \u590D\u5236</button>
                       </div>
                     </td>
                     <td style="white-space: nowrap;">
-                      ${r>0?`
+                      ${c>0?`
                         <span class="node-count-badge badge-limit">
-                          \u{1F525} ${d} / ${r} \u6B21
+                          \u{1F525} ${d} / ${c} \u6B21
                         </span>
                       `:`
                         <span class="node-count-badge badge-unlimited">
@@ -4711,19 +4803,35 @@ async function handleLogout() {
                         </span>
                       `}
                     </td>
-                    <td style="font-weight: 600; color: var(--text-title); font-size: 14px;" title="${f}">
-                      ${f}
-                      ${a.allowedCountries&&a.allowedCountries.length>0?`
-                        <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px; margin-left: 6px;" title="\u4EC5\u5F00\u653E\u6307\u5B9A\u56FD\u5BB6: ${xt(a.allowedCountries.join(", "))}">
-                          \u{1F30D} ${xt(a.allowedCountries.join(", "))}
-                        </span>
-                      `:""}
+                    <td style="font-weight: 600; color: var(--text-title); font-size: 14px;" title="${u}">
+                      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span>${u}</span>
+                        ${p>0?`
+                          <span class="node-count-badge" style="background: #fef3c7; color: #b45309; font-size: 11px;" title="\u5F53\u524D\u8BA2\u9605\u7EC4\u5DF2\u56FA\u5B9A ${p} \u884C IP/\u57DF\u540D">
+                            \u{1F4CC} ${p} \u4E2A\u56FA\u5B9A
+                          </span>
+                        `:""}
+                        ${m?b>0?`
+                          <span class="node-count-badge" style="background: #eef2ff; color: #4338ca; font-size: 11px;" title="\u8BE5\u8BA2\u9605\u5DF2\u72EC\u7ACB\u914D\u7F6E ${b} \u4E2A\u4F18\u9009\u63A5\u53E3\u6E90">
+                            \u{1F4E1} ${b} \u4E2A\u72EC\u7ACB\u6E90
+                          </span>
+                        `:"":`
+                          <span class="node-count-badge" style="background: #f3e8ff; color: #7e22ce; font-size: 11px;" title="\u4EC5\u4F7F\u7528\u56FA\u5B9A IP/\u57DF\u540D\uFF0C\u4E0D\u8BF7\u6C42\u5916\u90E8 API \u63A5\u53E3">
+                            \u{1F3AF} \u4EC5\u56FA\u5B9A
+                          </span>
+                        `}
+                        ${a.allowedCountries&&a.allowedCountries.length>0?`
+                          <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px;" title="\u4EC5\u5F00\u653E\u6307\u5B9A\u56FD\u5BB6: ${Ct(a.allowedCountries.join(", "))}">
+                            \u{1F30D} ${Ct(a.allowedCountries.join(", "))}
+                          </span>
+                        `:""}
+                      </div>
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                       <div class="table-actions">
-                        <button class="btn-action btn-purple" style="height: 32px; padding: 0 10px; font-size: 12px;" onclick="testCfGroup('${b}')">\u{1F9EA} \u6D4B\u8BD5</button>
-                        <button class="btn-action btn-secondary" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="openEditCfGroupModal('${b}')">\u270F\uFE0F \u7F16\u8F91</button>
-                        <button class="btn-action btn-danger" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="deleteCfGroup('${b}')">\u{1F5D1}\uFE0F \u5220\u9664</button>
+                        <button class="btn-action btn-purple" style="height: 32px; padding: 0 10px; font-size: 12px;" onclick="testCfGroup('${h}')">\u{1F9EA} \u6D4B\u8BD5</button>
+                        <button class="btn-action btn-secondary" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="openEditCfGroupModal('${h}')">\u270F\uFE0F \u7F16\u8F91</button>
+                        <button class="btn-action btn-danger" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick="deleteCfGroup('${h}')">\u{1F5D1}\uFE0F \u5220\u9664</button>
                       </div>
                     </td>
                   </tr>
@@ -4786,19 +4894,41 @@ async function handleLogout() {
               </div>
             </div>
 
-            <!-- \u4F18\u9009 IP \u63A5\u53E3\u6E90\u914D\u7F6E (\u591A\u884C\u6587\u672C\u57DF\u6279\u91CF\u914D\u7F6E) -->
+            <!-- \u56FA\u5B9A\u4F18\u9009 IP / \u57DF\u540D (\u5F53\u524D\u5206\u7EC4\u4E13\u5C5E) -->
             <div class="form-field">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <label style="margin-bottom: 0;">\u4F18\u9009 IP \u63A5\u53E3\u6E90\u914D\u7F6E (\u591A\u884C\u6279\u91CF\u8F93\u5165\uFF0C\u683C\u5F0F\uFF1A\u540D\u79F0,URL \u6216 \u5355\u7EAF URL):</label>
+                <label style="margin-bottom: 0;">\u56FA\u5B9A\u4F18\u9009 IP / \u57DF\u540D (\u5F53\u524D\u5206\u7EC4\u4E13\u5C5E\uFF0C\u53EF\u9009):</label>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn-action btn-secondary" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="pasteClipboard('form-cf-group-fixed-hosts')">\u{1F4CB} \u7C98\u8D34</button>
+                  <button type="button" class="btn-action btn-danger" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="clearInput('form-cf-group-fixed-hosts')">\u6E05\u7A7A</button>
+                </div>
+              </div>
+              <textarea id="form-cf-group-fixed-hosts" class="form-textarea" style="min-height: 120px; margin-bottom: 6px; font-family: monospace; font-size: 12px; line-height: 1.6;" placeholder="\u4E00\u884C\u4E00\u4E2A\u5DF2\u77E5\u7684\u4F18\u9009 IP \u6216\u57DF\u540D\uFF0C\u652F\u6301\u7AEF\u53E3\u4E0E\u5907\u6CE8\uFF1A&#10;104.16.132.229&#10;1.0.0.1:8443#\u9999\u6E2F\u4F18\u9009&#10;[2606:4700::1]:443#IPv6\u8282\u70B9&#10;cf.example.com#\u4F18\u9009\u57DF\u540D&#10;cdn.example.com:2053#\u79FB\u52A8\u4E13\u7EBF&#10;173.245.48.0/20" oninput="updateCfFixedHostsStats()"></textarea>
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); padding: 0 2px; gap: 8px;">
+                <span>\u{1F4A1} \u652F\u6301 IPv4\u3001IPv6\u3001CIDR \u53CA\u57DF\u540D\uFF08\u652F\u6301 <code>:\u7AEF\u53E3</code> \u4E0E <code>#\u5907\u6CE8</code>\uFF09\uFF0C\u56FA\u5B9A\u540E\u4F18\u5148\u751F\u6210\u8282\u70B9</span>
+                <span id="cf-fixed-hosts-stats" style="color: var(--code-color); font-family: monospace; font-weight: 600; white-space: nowrap;">0 \u4E2A\u5B57\u7B26 | 0 \u884C</span>
+              </div>
+            </div>
+
+            <!-- \u4F18\u9009 IP \u63A5\u53E3\u6E90\u914D\u7F6E (\u591A\u884C\u6587\u672C\u57DF\u6279\u91CF\u914D\u7F6E) -->
+            <div class="form-field">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <label style="margin-bottom: 0;">\u4F18\u9009 IP \u63A5\u53E3\u6E90\u914D\u7F6E (\u5F53\u524D\u5206\u7EC4\u72EC\u7ACB\u914D\u7F6E):</label>
+                  <label style="display: inline-flex; align-items: center; gap: 5px; margin-bottom: 0; font-size: 12px; font-weight: 600; color: var(--text-title); cursor: pointer;">
+                    <input type="checkbox" id="form-cf-group-use-api" checked onchange="toggleCfApiSourcesState()" style="width: 15px; height: 15px; cursor: pointer;" />
+                    <span>\u542F\u7528 API \u63A5\u53E3\u6E90\u62C9\u53D6</span>
+                  </label>
+                </div>
                 <div style="display: flex; gap: 6px;">
                   <button type="button" class="btn-action btn-secondary" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="pasteClipboard('global-sources-text')">\u{1F4CB} \u7C98\u8D34</button>
                   <button type="button" class="btn-action btn-danger" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="clearInput('global-sources-text')">\u6E05\u7A7A</button>
                 </div>
               </div>
-              <textarea id="global-sources-text" class="form-textarea" style="min-height: 140px; font-family: monospace; font-size: 12px; line-height: 1.6;" placeholder="CF-IPv4,https://www.cloudflare.com/ips-v4/&#10;CF-IPv6,https://www.cloudflare.com/ips-v6/&#10;CF\u5B98\u65B9,https://api.cloudflare.com/client/v4/ips&#10;\u4F18\u8D28\u53CD\u4EE3,https://ipdb.api.030101.xyz/?type=bestproxy&country=true&#10;CFv4\u53CD\u4EE3,https://ipdb.api.030101.xyz/?type=cfv4;proxy&#10;Wetest\u4F18\u9009,https://www.wetest.vip/api/cf2dns/get_cloudflare_ip?key=o1zrmHAF&type=v4">${n.map(a=>a.name&&!a.name.startsWith("\u6E90-")&&!a.name.startsWith("\u4F18\u9009\u6E90")?`${a.name},${a.url}`:a.url).join(`
+              <textarea id="global-sources-text" class="form-textarea" style="min-height: 140px; font-family: monospace; font-size: 12px; line-height: 1.6;" placeholder="CF-IPv4,https://www.cloudflare.com/ips-v4/&#10;CF-IPv6,https://www.cloudflare.com/ips-v6/&#10;CF\u5B98\u65B9,https://api.cloudflare.com/client/v4/ips&#10;\u4F18\u8D28\u53CD\u4EE3,https://ipdb.api.030101.xyz/?type=bestproxy&country=true&#10;CFv4\u53CD\u4EE3,https://ipdb.api.030101.xyz/?type=cfv4;proxy&#10;Wetest\u4F18\u9009,https://www.wetest.vip/api/cf2dns/get_cloudflare_ip?key=o1zrmHAF&type=v4">${n.map(a=>a.content?a.name?`${a.name},${a.content}`:a.content:a.name&&!a.name.startsWith("\u6E90-")&&!a.name.startsWith("\u4F18\u9009\u6E90")?`${a.name},${a.url}`:a.url).join(`
 `)}</textarea>
-              <div style="font-size: 12px; color: var(--text-muted); padding: 0 2px;">
-                <span>\u{1F4A1} \u4E00\u884C\u4E00\u4E2A\u63A5\u53E3\u6E90\uFF08\u683C\u5F0F\uFF1A<code>\u540D\u79F0,URL</code> \u6216\u5355\u7EAF <code>URL</code>\uFF09\u3002\u539F\u751F\u517C\u5BB9 Cloudflare \u5B98\u65B9\u63A5\u53E3\u3001IPDB \u53CD\u4EE3\u6E90\u4E0E Wetest \u4F18\u9009 API</span>
+              <div id="cf-api-sources-hint" style="font-size: 12px; color: var(--text-muted); padding: 0 2px;">
+                <span>\u{1F4A1} \u4E00\u884C\u4E00\u4E2A\u63A5\u53E3\u6E90\uFF08\u683C\u5F0F\uFF1A<code>\u540D\u79F0,URL</code> \u6216\u5355\u7EAF <code>URL</code>\uFF0C\u4E5F\u652F\u6301\u76F4\u63A5\u586B\u5199 IP/\u57DF\u540D\uFF09\u3002\u5982\u53EA\u9700\u4E0A\u65B9\u56FA\u5B9A IP/\u57DF\u540D\uFF0C\u53EF\u53D6\u6D88\u52FE\u9009\u201C\u542F\u7528 API \u63A5\u53E3\u6E90\u62C9\u53D6\u201D</span>
               </div>
             </div>
           </div>
@@ -4810,7 +4940,7 @@ async function handleLogout() {
         </form>
       </div>
     </div>
-  `}function rt(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function $e(e=[],t=[],o=[]){return`
+  `}function pt(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Oe(e=[],t=[],o=[]){return`
     <!-- \u89C6\u56FE 3: \u8BBF\u95EE\u65E5\u5FD7\u4E0E IP \u62E6\u622A\u7BA1\u7406 -->
     <section class="tab-content" id="tab-access-logs">
 
@@ -4906,37 +5036,37 @@ async function handleLogout() {
                     \u6682\u65E0\u8BBF\u95EE\u65E5\u5FD7\u8BB0\u5F55\uFF0C\u5BA2\u6237\u7AEF\u53D1\u8D77\u8BA2\u9605\u62C9\u53D6\u6216\u8BBF\u95EE\u540E\u5C06\u5728\u6B64\u5B9E\u65F6\u663E\u793A
                   </td>
                 </tr>
-              `:e.map((n,a)=>{let s=o.includes(n.ip),i=t.includes(n.ip),r=n.status===200?'<span class="node-count-badge badge-success">200 OK</span>':n.status===403?'<span class="node-count-badge badge-danger">403 \u62E6\u622A</span>':n.status===401?'<span class="node-count-badge badge-warning">401 \u9274\u6743</span>':`<span class="node-count-badge">${rt(String(n.status||200))}</span>`,d=rt(n.ip||"\u672A\u77E5 IP"),f=rt(n.location||"\u5168\u7403 / \u672C\u5730"),b=rt(n.time||"-"),l=rt(n.path||"/"),m=rt(n.type||"\u8BA2\u9605\u8BF7\u6C42"),y=rt(n.ua||"-");return`
+              `:e.map((n,a)=>{let s=o.includes(n.ip),i=t.includes(n.ip),c=n.status===200?'<span class="node-count-badge badge-success">200 OK</span>':n.status===403?'<span class="node-count-badge badge-danger">403 \u62E6\u622A</span>':n.status===401?'<span class="node-count-badge badge-warning">401 \u9274\u6743</span>':`<span class="node-count-badge">${pt(String(n.status||200))}</span>`,d=pt(n.ip||"\u672A\u77E5 IP"),u=pt(n.location||"\u5168\u7403 / \u672C\u5730"),h=pt(n.time||"-"),p=pt(n.path||"/"),m=pt(n.type||"\u8BA2\u9605\u8BF7\u6C42"),b=pt(n.ua||"-");return`
                   <tr class="logs-table-row" data-index="${a}"
                       data-ip="${d}"
-                      data-location="${f}"
+                      data-location="${u}"
                       data-status="${n.status||200}"
-                      data-path="${l}"
+                      data-path="${p}"
                       data-type="${m}"
-                      data-ua="${y}"
+                      data-ua="${b}"
                       data-whitelisted="${s?"1":"0"}"
                       data-blocked="${i?"1":"0"}">
                     <td class="checkbox-cell">
                       <input type="checkbox" class="table-checkbox logs-row-checkbox" value="${a}" onchange="updateBatchSelection('logs')" />
                     </td>
-                    <td style="white-space: nowrap; font-size: 12px; color: var(--text-muted);">${b}</td>
+                    <td style="white-space: nowrap; font-size: 12px; color: var(--text-muted);">${h}</td>
                     <td>
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <div style="display: flex; align-items: center; gap: 6px; white-space: nowrap;">
                           <span style="font-family: monospace; font-weight: 600; color: var(--text-title);">${d}</span>
                           ${s?'<span style="font-size: 10px; color: #059669; background: #ecfdf5; padding: 1px 5px; border-radius: 4px; border: 1px solid #a7f3d0; white-space: nowrap; flex-shrink: 0;">\u767D\u540D\u5355</span>':""}
                         </div>
-                        <span style="font-size: 11px; color: var(--text-muted); white-space: nowrap;">${f}</span>
+                        <span style="font-size: 11px; color: var(--text-muted); white-space: nowrap;">${u}</span>
                       </div>
                     </td>
-                    <td>${r}</td>
+                    <td>${c}</td>
                     <td>
                       <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span style="font-family: monospace; font-size: 12px; color: var(--code-color); font-weight: 600;">${l}</span>
+                        <span style="font-family: monospace; font-size: 12px; color: var(--code-color); font-weight: 600;">${p}</span>
                         <span style="font-size: 11px; color: var(--text-muted);">${m}</span>
                       </div>
                     </td>
-                    <td style="font-size: 12px; color: var(--text-muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${y}">${y}</td>
+                    <td style="font-size: 12px; color: var(--text-muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${b}">${b}</td>
                     <td style="text-align: right; white-space: nowrap;">
                       <div style="display: inline-flex; gap: 6px; justify-content: flex-end;">
                         ${s?`
@@ -4964,7 +5094,7 @@ async function handleLogout() {
         </div>
       </div>
     </section>
-  `}function eo(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function oo(e){return e?e.includes("/")?"CIDR \u7F51\u6BB5":e.includes(":")?"IPv6 \u5355\u673A":"IPv4 \u5355\u673A":"\u672A\u77E5"}function ze(e=[]){let t=e.length;return`
+  `}function ro(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function co(e){return e?e.includes("/")?"CIDR \u7F51\u6BB5":e.includes(":")?"IPv6 \u5355\u673A":"IPv4 \u5355\u673A":"\u672A\u77E5"}function Me(e=[]){let t=e.length;return`
     <!-- \u89C6\u56FE: \u72EC\u7ACB IP \u767D\u540D\u5355\u7BA1\u7406 -->
     <section class="tab-content" id="tab-ip-whitelist">
       <div class="section-card">
@@ -5049,7 +5179,7 @@ async function handleLogout() {
                     <div style="font-size: 12px;">\u4F60\u53EF\u4EE5\u4F7F\u7528\u4E0A\u65B9\u7684\u8F93\u5165\u6846\u8F93\u5165 IP \u6216 CIDR \u7F51\u6BB5\u5FEB\u901F\u6DFB\u52A0\u5230\u767D\u540D\u5355</div>
                   </td>
                 </tr>
-              `:e.map((o,n)=>{let a=eo(o),s=oo(o);return`
+              `:e.map((o,n)=>{let a=ro(o),s=co(o);return`
                   <tr class="whitelist-table-row" data-index="${n}" data-ip="${a}">
                     <td class="checkbox-cell">
                       <input type="checkbox" class="table-checkbox whitelist-row-checkbox" value="${a}" onchange="updateBatchSelection('whitelist')" />
@@ -5084,7 +5214,7 @@ async function handleLogout() {
         </div>
       </div>
     </section>
-  `}function no(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function ao(e){return e?e.includes("/")?"CIDR \u7F51\u6BB5":e.includes(":")?"IPv6 \u5355\u673A":"IPv4 \u5355\u673A":"\u672A\u77E5"}function Ne(e=[]){let t=e.length;return`
+  `}function lo(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function po(e){return e?e.includes("/")?"CIDR \u7F51\u6BB5":e.includes(":")?"IPv6 \u5355\u673A":"IPv4 \u5355\u673A":"\u672A\u77E5"}function Ve(e=[]){let t=e.length;return`
     <!-- \u89C6\u56FE: \u72EC\u7ACB IP \u9ED1\u540D\u5355\u7BA1\u7406 -->
     <section class="tab-content" id="tab-ip-blacklist">
       <div class="section-card">
@@ -5169,7 +5299,7 @@ async function handleLogout() {
                     <div style="font-size: 12px;">\u4F60\u53EF\u4EE5\u4F7F\u7528\u4E0A\u65B9\u7684\u8F93\u5165\u6846\u8F93\u5165 IP \u6216 CIDR \u7F51\u6BB5\u5FEB\u901F\u5C4F\u853D</div>
                   </td>
                 </tr>
-              `:e.map((o,n)=>{let a=no(o),s=ao(o);return`
+              `:e.map((o,n)=>{let a=lo(o),s=po(o);return`
                   <tr class="blacklist-table-row" data-index="${n}" data-ip="${a}">
                     <td class="checkbox-cell">
                       <input type="checkbox" class="table-checkbox blacklist-row-checkbox" value="${a}" onchange="updateBatchSelection('blacklist')" />
@@ -5204,7 +5334,7 @@ async function handleLogout() {
         </div>
       </div>
     </section>
-  `}function vt(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function De(e,t=[],o=!0){let n=vt(e||""),a=Array.isArray(t)?t.join(", "):"";return`
+  `}function St(e){return e==null?"":String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Ue(e,t=[],o=!0){let n=St(e||""),a=Array.isArray(t)?t.join(", "):"";return`
     <!-- \u89C6\u56FE: \u8BA2\u9605\u5B89\u5168\u914D\u7F6E (\u5168\u5C40) -->
     <section class="tab-content" id="tab-security-config">
       <div class="section-card">
@@ -5268,7 +5398,7 @@ async function handleLogout() {
                   <button type="button" class="btn-action btn-danger" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="clearInput('cfg-allowed-countries')">\u6E05\u7A7A</button>
                 </div>
               </div>
-              <input type="text" id="cfg-allowed-countries" class="form-input" value="${vt(a)}" placeholder="\u4F8B\u5982: CN, HK, TW, JP, SG (\u7559\u7A7A\u5219\u5BF9\u6240\u6709\u56FD\u5BB6/\u5730\u533A\u5F00\u653E)" />
+              <input type="text" id="cfg-allowed-countries" class="form-input" value="${St(a)}" placeholder="\u4F8B\u5982: CN, HK, TW, JP, SG (\u7559\u7A7A\u5219\u5BF9\u6240\u6709\u56FD\u5BB6/\u5730\u533A\u5F00\u653E)" />
               <p style="font-size: 11px; color: var(--text-muted); margin-top: 5px; line-height: 1.5;">
                 \u57FA\u4E8E Cloudflare \u771F\u5B9E IP \u5730\u7406\u4F4D\u7F6E\u8BC6\u522B\u3002\u586B\u5199 ISO \u4E24\u5B57\u6BCD\u5927\u5199\u4EE3\u7801\uFF08\u591A\u4E2A\u4EE5\u9017\u53F7\u5206\u9694\uFF09\u3002\u7559\u7A7A\u8868\u793A\u5BF9\u6240\u6709\u56FD\u5BB6/\u5730\u533A IP \u5F00\u653E\u3002\u82E5\u67D0\u5206\u7EC4\u914D\u7F6E\u4E86\u4E13\u5C5E\u56FD\u5BB6\u767D\u540D\u5355\uFF0C\u5C06\u4F18\u5148\u91C7\u7528\u5206\u7EC4\u914D\u7F6E\u3002
               </p>
@@ -5287,7 +5417,7 @@ async function handleLogout() {
         </div>
       </div>
     </section>
-  `}function Re(e={}){let t=e&&(e.enabled===!0||e.enabled==="true"),o=vt(e?.token||""),n=vt(e?.chatId||""),a=vt(e?.apiHost||"https://api.telegram.org");return`
+  `}function Fe(e={}){let t=e&&(e.enabled===!0||e.enabled==="true"),o=St(e?.token||""),n=St(e?.chatId||""),a=St(e?.apiHost||"https://api.telegram.org");return`
     <!-- \u89C6\u56FE: TG \u8BA2\u9605\u901A\u77E5 (\u5168\u5C40) -->
     <section class="tab-content" id="tab-tg-config">
       <div class="section-card">
@@ -5367,7 +5497,7 @@ async function handleLogout() {
         </div>
       </div>
     </section>
-  `}function Ue(e,t,o,n=[],a=[],s=[],i=[],r=[],d=[],f=!0,b={}){return`<!DOCTYPE html>
+  `}function je(e,t,o,n=[],a=[],s=[],i=[],c=[],d=[],u=!0,h={}){return`<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -5438,7 +5568,7 @@ async function handleLogout() {
     })();
   <\/script>
   <style>
-    ${Be}
+    ${De}
   </style>
 </head>
 <body>
@@ -5472,7 +5602,7 @@ async function handleLogout() {
       <a class="nav-item" id="nav-item-ip-whitelist" onclick="switchTab('ip-whitelist')">
         <span class="nav-icon">\u2728</span>
         <span style="flex: 1;">IP \u767D\u540D\u5355</span>
-        <span class="nav-badge-pill badge-success-pill" id="badge-whitelist-count">${r.length}</span>
+        <span class="nav-badge-pill badge-success-pill" id="badge-whitelist-count">${c.length}</span>
       </a>
       <a class="nav-item" id="nav-item-ip-blacklist" onclick="switchTab('ip-blacklist')">
         <span class="nav-icon">\u{1F6E1}\uFE0F</span>
@@ -5529,13 +5659,13 @@ async function handleLogout() {
     </div>
 
     <div class="content-area">
-      ${Le(e,t,n)}
-      ${Ae(e,t,a,o)}
-      ${$e(s,i,r)}
-      ${ze(r)}
-      ${Ne(i)}
-      ${De(t,d,f)}
-      ${Re(b)}
+      ${Re(e,t,n)}
+      ${_e(e,t,a,o)}
+      ${Oe(s,i,c)}
+      ${Me(c)}
+      ${Ve(i)}
+      ${Ue(t,d,u)}
+      ${Fe(h)}
     </div>
   </main>
 
@@ -5586,30 +5716,30 @@ async function handleLogout() {
   <script type="application/json" id="data-cf-groups">${JSON.stringify(a).replace(/</g,"\\u003c")}<\/script>
   <script type="application/json" id="data-sources">${JSON.stringify(o).replace(/</g,"\\u003c")}<\/script>
   <script type="application/json" id="data-blocked-ips">${JSON.stringify(i).replace(/</g,"\\u003c")}<\/script>
-  <script type="application/json" id="data-whitelist-ips">${JSON.stringify(r).replace(/</g,"\\u003c")}<\/script>
+  <script type="application/json" id="data-whitelist-ips">${JSON.stringify(c).replace(/</g,"\\u003c")}<\/script>
 
   <script>
-    ${Ee}
+    ${Ne}
   <\/script>
 </body>
-</html>`}var kt=new Map;function so(e){let t=Date.now(),o=kt.get(e);if(!o||t>o.resetAt){if(o={count:1,resetAt:t+6e4},kt.set(e,o),kt.size>2e3)for(let[n,a]of kt.entries())t>a.resetAt&&kt.delete(n);return{allowed:!0,count:1}}return o.count+=1,o.count>100?{allowed:!1,banned:!0,count:o.count}:o.count>30?{allowed:!1,banned:!1,count:o.count}:{allowed:!0,count:o.count}}function io(e){let t="";try{t=decodeURIComponent(e.pathname+e.search).toLowerCase()}catch{t=(e.pathname+e.search).toLowerCase()}let o=[{name:"\u654F\u611F\u6269\u5C55\u540D\u626B\u63CF",regex:/\.(php\d?|asp|aspx|jsp|jspx|cgi|sh|bash|sql|bak|swp|zip|tar|gz|rar|7z)(\?|$)/i},{name:"\u5178\u578B\u63A2\u6D4B\u8DEF\u5F84",regex:/(^|\/)(wp-admin|wp-login|wp-content|wordpress|phpmyadmin|pma|adminer|actuator|swagger|api-docs|solr|struts)(\/|$)/i},{name:"\u654F\u611F\u914D\u7F6E\u6587\u4EF6\u626B\u63CF",regex:/(^|\/)(\.env|\.git|\.svn|\.docker|\.aws|\.ssh|\.htaccess|\.config)(\/|$)/i},{name:"\u6CE8\u5165\u7279\u5F81",regex:/(union\s+select|select\s+.*from|exec\s*\(|eval\s*\(|base64_decode|system\s*\(|cmd\.exe|\/bin\/(ba)?sh)/i},{name:"XSS \u8DE8\u7AD9\u7279\u5F81",regex:/(<script|javascript:|alert\(|document\.cookie)/i},{name:"\u8DEF\u5F84\u7A7F\u8D8A\u7279\u5F81",regex:/(\.\.\/|\.\.\\)/}];for(let n of o)if(n.regex.test(t))return n.name;return null}var It=new Map;function ro(e){let t=Date.now(),o=It.get(e);if(!o||t-o.lastLoggedAt>3e5){let n=o?o.blockedCount:1;if(It.set(e,{lastLoggedAt:t,blockedCount:1}),It.size>2e3)for(let[a,s]of It.entries())t-s.lastLoggedAt>6e5&&It.delete(a);return{shouldLog:!0,count:n}}return o.blockedCount+=1,{shouldLog:!1,count:o.blockedCount}}var co=["clash","mihomo","meta","stash","shadowrocket","quantumult","surge","loon","sing-box","singbox","v2ray","v2rayn","v2rayng","v2rayu","v2rayx","xray","nekoray","nekobox","matsuri","hiddify","egern","passwall","openwrt","surfboard","flclash","karing","potatso","pharos","subconverter","leaf","trojan"];function _e({request:e,userAgent:t,isAuthed:o,isWhitelisted:n,groupAllowedCountries:a,globalAllowedCountries:s,proxyClientOnly:i,isLocal:r}){if(o||n||r)return{allowed:!0};if(i){let f=(t||"").toLowerCase();if(!(f?co.some(l=>f.includes(l)):!1))return{allowed:!1,status:403,reason:"\u975E\u4EE3\u7406\u5BA2\u6237\u7AEF\u62E6\u622A",message:"403 Forbidden"}}let d=Array.isArray(a)&&a.length>0?a:s;if(Array.isArray(d)&&d.length>0){let f=e.cf?(e.cf.country||"").toUpperCase():"";if(!f||!d.includes(f))return{allowed:!1,status:403,reason:`\u56FD\u5BB6\u5730\u533A\u53D7\u9650 [${f||"\u672A\u77E5\u5730\u533A"}]`,message:"403 Forbidden"}}return{allowed:!0}}function K(e){return e?String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"):""}function Oe(e,t,o,n){if(!t||!t.enabled||!t.token||!t.chatId)return;let{subType:a,subName:s,ip:i,location:r,ua:d,time:f,viewsInfo:b}=o,l=`\u{1F4E2} <b>\u8BA2\u9605\u62C9\u53D6\u901A\u77E5</b>
+</html>`}var Pt=new Map;function uo(e){let t=Date.now(),o=Pt.get(e);if(!o||t>o.resetAt){if(o={count:1,resetAt:t+6e4},Pt.set(e,o),Pt.size>2e3)for(let[n,a]of Pt.entries())t>a.resetAt&&Pt.delete(n);return{allowed:!0,count:1}}return o.count+=1,o.count>100?{allowed:!1,banned:!0,count:o.count}:o.count>30?{allowed:!1,banned:!1,count:o.count}:{allowed:!0,count:o.count}}function fo(e){let t="";try{t=decodeURIComponent(e.pathname+e.search).toLowerCase()}catch{t=(e.pathname+e.search).toLowerCase()}let o=[{name:"\u654F\u611F\u6269\u5C55\u540D\u626B\u63CF",regex:/\.(php\d?|asp|aspx|jsp|jspx|cgi|sh|bash|sql|bak|swp|zip|tar|gz|rar|7z)(\?|$)/i},{name:"\u5178\u578B\u63A2\u6D4B\u8DEF\u5F84",regex:/(^|\/)(wp-admin|wp-login|wp-content|wordpress|phpmyadmin|pma|adminer|actuator|swagger|api-docs|solr|struts)(\/|$)/i},{name:"\u654F\u611F\u914D\u7F6E\u6587\u4EF6\u626B\u63CF",regex:/(^|\/)(\.env|\.git|\.svn|\.docker|\.aws|\.ssh|\.htaccess|\.config)(\/|$)/i},{name:"\u6CE8\u5165\u7279\u5F81",regex:/(union\s+select|select\s+.*from|exec\s*\(|eval\s*\(|base64_decode|system\s*\(|cmd\.exe|\/bin\/(ba)?sh)/i},{name:"XSS \u8DE8\u7AD9\u7279\u5F81",regex:/(<script|javascript:|alert\(|document\.cookie)/i},{name:"\u8DEF\u5F84\u7A7F\u8D8A\u7279\u5F81",regex:/(\.\.\/|\.\.\\)/}];for(let n of o)if(n.regex.test(t))return n.name;return null}var Et=new Map;function go(e){let t=Date.now(),o=Et.get(e);if(!o||t-o.lastLoggedAt>3e5){let n=o?o.blockedCount:1;if(Et.set(e,{lastLoggedAt:t,blockedCount:1}),Et.size>2e3)for(let[a,s]of Et.entries())t-s.lastLoggedAt>6e5&&Et.delete(a);return{shouldLog:!0,count:n}}return o.blockedCount+=1,{shouldLog:!1,count:o.blockedCount}}var mo=["clash","mihomo","meta","stash","shadowrocket","quantumult","surge","loon","sing-box","singbox","v2ray","v2rayn","v2rayng","v2rayu","v2rayx","xray","nekoray","nekobox","matsuri","hiddify","egern","passwall","openwrt","surfboard","flclash","karing","potatso","pharos","subconverter","leaf","trojan"];function He({request:e,userAgent:t,isAuthed:o,isWhitelisted:n,groupAllowedCountries:a,globalAllowedCountries:s,proxyClientOnly:i,isLocal:c}){if(o||n||c)return{allowed:!0};if(i){let u=(t||"").toLowerCase();if(!(u?mo.some(p=>u.includes(p)):!1))return{allowed:!1,status:403,reason:"\u975E\u4EE3\u7406\u5BA2\u6237\u7AEF\u62E6\u622A",message:"403 Forbidden"}}let d=Array.isArray(a)&&a.length>0?a:s;if(Array.isArray(d)&&d.length>0){let u=e.cf?(e.cf.country||"").toUpperCase():"";if(!u||!d.includes(u))return{allowed:!1,status:403,reason:`\u56FD\u5BB6\u5730\u533A\u53D7\u9650 [${u||"\u672A\u77E5\u5730\u533A"}]`,message:"403 Forbidden"}}return{allowed:!0}}function Z(e){return e?String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"):""}function We(e,t,o,n){if(!t||!t.enabled||!t.token||!t.chatId)return;let{subType:a,subName:s,ip:i,location:c,ua:d,time:u,viewsInfo:h}=o,p=`\u{1F4E2} <b>\u8BA2\u9605\u62C9\u53D6\u901A\u77E5</b>
 
-\u{1F4CC} <b>\u8BA2\u9605\u7C7B\u578B:</b> ${K(a)}
-`+(s?`\u{1F3F7}\uFE0F <b>\u8BA2\u9605\u540D\u79F0:</b> ${K(s)}
-`:"")+`\u{1F310} <b>\u5BA2\u6237\u7AEF IP:</b> <code>${K(i)}</code>
-\u{1F4CD} <b>\u5730\u7406\u4F4D\u7F6E:</b> ${K(r||"\u672A\u77E5")}
-`+(b?`\u{1F4CA} <b>\u8BBF\u95EE\u7EDF\u8BA1:</b> ${K(b)}
-`:"")+`\u23F0 <b>\u62C9\u53D6\u65F6\u95F4:</b> ${K(f)}
-\u{1F4F1} <b>User-Agent:</b> <code>${K(d||"\u672A\u77E5")}</code>`,m=jt(e,l,t);n&&n.waitUntil?n.waitUntil(m):m.catch(y=>console.error("[TG Notify Error]:",y))}var qo={async fetch(e,t,o){try{let zt=function(c){try{let p=new URL(c);if(p.protocol!=="http:"&&p.protocol!=="https:")return!1;let u=p.hostname.toLowerCase();return!(u==="localhost"||u==="0.0.0.0"||u==="::1"||u==="[::1]"||u.startsWith("127.")||u.startsWith("10.")||u.startsWith("192.168.")||u.startsWith("169.254.")||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(u)||u.startsWith("fc")||u.startsWith("fd")||u.startsWith("fe80:"))}catch{return!1}},n=new URL(e.url),a=(t.ADMIN||"").trim(),s=a?await te(a):"",i=!!(t.KV&&typeof t.KV.get=="function"),r=!!a,d=!!(t.KV_ID||t.CLOUDFLARE_KV_ID||"").trim(),f=!!(t.CF_PAGES==="1"||t.CF_PAGES_COMMIT_SHA||t.CF_PAGES_BRANCH||t.CF_PAGES_URL||n.hostname.endsWith(".pages.dev"));if(n.pathname==="/favicon.ico"||n.pathname.startsWith("/favicon")||n.pathname.startsWith("/apple-touch-icon")||n.pathname==="/site.webmanifest"||n.pathname==="/browserconfig.xml")return new Response(null,{status:204});if(n.pathname==="/robots.txt")return new Response(`User-agent: *
+\u{1F4CC} <b>\u8BA2\u9605\u7C7B\u578B:</b> ${Z(a)}
+`+(s?`\u{1F3F7}\uFE0F <b>\u8BA2\u9605\u540D\u79F0:</b> ${Z(s)}
+`:"")+`\u{1F310} <b>\u5BA2\u6237\u7AEF IP:</b> <code>${Z(i)}</code>
+\u{1F4CD} <b>\u5730\u7406\u4F4D\u7F6E:</b> ${Z(c||"\u672A\u77E5")}
+`+(h?`\u{1F4CA} <b>\u8BBF\u95EE\u7EDF\u8BA1:</b> ${Z(h)}
+`:"")+`\u23F0 <b>\u62C9\u53D6\u65F6\u95F4:</b> ${Z(u)}
+\u{1F4F1} <b>User-Agent:</b> <code>${Z(d||"\u672A\u77E5")}</code>`,m=Ht(e,p,t);n&&n.waitUntil?n.waitUntil(m):m.catch(b=>console.error("[TG Notify Error]:",b))}var en={async fetch(e,t,o){try{let qt=function(r){try{let f=new URL(r);if(f.protocol!=="http:"&&f.protocol!=="https:")return!1;let l=f.hostname.toLowerCase();return!(l==="localhost"||l==="0.0.0.0"||l==="::1"||l==="[::1]"||l.startsWith("127.")||l.startsWith("10.")||l.startsWith("192.168.")||l.startsWith("169.254.")||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(l)||l.startsWith("fc")||l.startsWith("fd")||l.startsWith("fe80:"))}catch{return!1}},Ot=function(r){if(!Array.isArray(r))return[];let f=[];for(let l of r){if(!l)continue;if(l.content&&typeof l.content=="string"&&l.content.trim()){f.push({id:(l.id||"src_fixed_"+lt(6)).toLowerCase().trim(),name:typeof l.name=="string"?l.name.trim():"",content:l.content.trim(),enabled:l.enabled!==!1});continue}if(!l.url)continue;let x=String(l.url).trim().match(/https?:\/\/[^\s]+/gi);if(x&&x.length>1)for(let T of x)f.push({...l,url:T,id:""});else f.push(l)}return f.filter(l=>l&&(l.content&&typeof l.content=="string"&&l.content.trim()||l.url&&qt(l.url.trim()))).map((l,y)=>{if(l.content)return{id:(l.id||"src_"+(y+1)).toLowerCase().trim(),name:l.name||"",content:l.content.trim(),enabled:l.enabled!==!1};let x=l.url.trim(),T="\u4F18\u9009\u6E90 "+(y+1);return x.includes("ips-v4")?T="Cloudflare IPv4":x.includes("ips-v6")?T="Cloudflare IPv6":x.includes("client/v4/ips")?T="Cloudflare \u5B98\u65B9 IP":x.includes("ipdb.api.030101.xyz")?x.includes("bestproxy")?T="IPDB \u4F18\u8D28\u53CD\u4EE3":x.includes("cfv4")?T="IPDB CFv4\u53CD\u4EE3":T="IPDB \u4F18\u9009 IP":x.includes("wetest.vip")&&(T="Wetest \u4F18\u9009 IP"),{id:(l.id||"src_"+(y+1)).toLowerCase().trim(),name:l.name||T,url:x,enabled:l.enabled!==!1}})},n=new URL(e.url),a=(t.ADMIN||"").trim(),s=a?await se(a):"",i=!!(t.KV&&typeof t.KV.get=="function"),c=!!a,d=!!(t.KV_ID||t.CLOUDFLARE_KV_ID||"").trim(),u=!!(t.CF_PAGES==="1"||t.CF_PAGES_COMMIT_SHA||t.CF_PAGES_BRANCH||t.CF_PAGES_URL||n.hostname.endsWith(".pages.dev"));if(n.pathname==="/favicon.ico"||n.pathname.startsWith("/favicon")||n.pathname.startsWith("/apple-touch-icon")||n.pathname==="/site.webmanifest"||n.pathname==="/browserconfig.xml")return new Response(null,{status:204});if(n.pathname==="/robots.txt")return new Response(`User-agent: *
 Disallow: /
-`,{status:200,headers:{"Content-Type":"text/plain; charset=utf-8"}});let b=e.headers.get("x-forwarded-for")||"",l=e.headers.get("CF-Connecting-IP")||(b?b.split(",")[0].trim():"")||"127.0.0.1",m=e.cf?`${e.cf.country||"Global"} ${e.cf.city||""}`.trim():"Local",y=e.headers.get("User-Agent")||"",g=new Date().toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:!1}),v=n.protocol==="https:"?"; Secure":"",D=ee(e,"auth_session"),T=await be(t,D,s,a),G=()=>Ie(t,P,M),ct=(c,p)=>Te(c,p,t,P,V),W=()=>he(t,s);async function J(c){if(!T||!a)return c;try{let p=await W(),u=new Headers(c.headers);return u.set("Set-Cookie",`auth_session=${p}; Path=/; HttpOnly${v}; SameSite=Lax; Max-Age=600`),new Response(c.body,{status:c.status,statusText:c.statusText,headers:u})}catch{return c}}let[q,R]=await Promise.all([pe(t),bt(t)]),F=Pt(l),U=st(l,q),X=!F&&st(l,R);if(!U&&X){let c=ro(l);if(c.shouldLog){let p=c.count>1?`\u{1F6AB} IP\u62E6\u622A\u62D2\u7EDD (\u8FD15\u5206\u949F\u7D2F\u8BA1\u62E6\u622A ${c.count} \u6B21)`:"\u{1F6AB} IP\u62E6\u622A\u62D2\u7EDD",u=j(t,{time:g,ip:l,location:m,status:403,path:n.pathname,type:p,ua:y});o&&o.waitUntil?o.waitUntil(u):await u}return new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}if(!U){let c=io(n);if(c){!st(l,R)&&!F&&(R.push(l),await it(t,R));let p=j(t,{time:g,ip:l,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u89E6\u53D1 WAF \u5A01\u80C1\u6307\u7EB9\u963B\u65AD [${c}] (${n.pathname})\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:y});return o&&o.waitUntil?o.waitUntil(p):await p,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}if(!F&&!T){let p=so(l);if(!p.allowed)if(p.banned){!st(l,R)&&!F&&(R.push(l),await it(t,R));let u=j(t,{time:g,ip:l,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u89E6\u53D1 CC \u5237\u9891\u6076\u610F\u653B\u51FB (${p.count} \u6B21/\u5206)\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:y});return o&&o.waitUntil?o.waitUntil(u):await u,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}else{let u=j(t,{time:g,ip:l,location:m,status:429,path:n.pathname,type:`\u26A0\uFE0F \u89E6\u53D1\u9AD8\u9891\u9650\u6D41\u4FDD\u62A4 (${p.count} \u6B21/\u5206)`,ua:y});return o&&o.waitUntil?o.waitUntil(u):await u,new Response("429 Too Many Requests",{status:429,headers:{"Content-Type":"text/plain; charset=utf-8","Retry-After":"60"}})}}}async function ot(c){let p=await ye(t,l);if(p>=3&&!U){!st(l,R)&&!F&&(R.push(l),await it(t,R));let k=j(t,{time:g,ip:l,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u8BA2\u9605\u4EE4\u724C\u66B4\u529B\u7834\u89E3\u5C1D\u8BD5\u8FDE\u7EED\u8FBE 3 \u6B21 (${c})\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:y});return o&&o.waitUntil?o.waitUntil(k):await k,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let u=Math.max(0,3-p),w=j(t,{time:g,ip:l,location:m,status:401,path:n.pathname,type:`\u{1F512} ${c}\u9274\u6743\u672A\u901A\u8FC7 (\u7B2C ${p} \u6B21\u5931\u8D25${U?"\uFF0C\u767D\u540D\u5355\u8C41\u514D":`\uFF0C\u5269\u4F59 ${u} \u6B21\u5C06\u88AB\u6C38\u4E45\u5C01\u7981`})`,ua:y});return o&&o.waitUntil?o.waitUntil(w):await w,new Response("401 Unauthorized",{status:401,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let[Y,ft,_,H,nt,lt,gt,Z]=await Promise.all([ne(t),oe(t),ae(t),se(t),ie(t),re(t),le(t),Vt(t)]),Q=n.pathname.replace(/^\/+|\/+$/g,""),O=_.find(c=>c.id.toLowerCase()===Q.toLowerCase());if(O){let c=_e({request:e,userAgent:y,isAuthed:T,isWhitelisted:U,groupAllowedCountries:O.allowedCountries,globalAllowedCountries:lt,proxyClientOnly:gt,isLocal:F});if(!c.allowed){let I=j(t,{time:g,ip:l,location:m,status:c.status,path:n.pathname,type:`\u{1F6AB} \u666E\u901A\u8BA2\u9605\u62E6\u622A [${c.reason}]`,ua:y});return o&&o.waitUntil?o.waitUntil(I):await I,new Response(c.message,{status:c.status,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let p=n.searchParams.get("token")||n.searchParams.get("pwd")||"";if(nt&&!T&&p!==nt)return ot("\u666E\u901A\u8BA2\u9605");let u=Mt(t,l);o&&o.waitUntil?o.waitUntil(u):await u;let w=O.maxViews!==void 0&&O.maxViews!==null&&O.maxViews>0?O.maxViews:0,k=(O.views||0)+1;if(w>0&&k>=w){let I=_.filter(Nt=>Nt.id.toLowerCase()!==O.id.toLowerCase()),h=dt(t,I);o&&o.waitUntil?o.waitUntil(h):await h}else{O.views=k;let I=dt(t,_);o&&o.waitUntil?o.waitUntil(I):await I}let z=j(t,{time:g,ip:l,location:m,status:200,path:n.pathname,type:`\u666E\u901A\u8BA2\u9605 [${O.name||O.id}]`,ua:y});o&&o.waitUntil?o.waitUntil(z):await z,Oe(t,Z,{subType:"\u72EC\u7ACB\u666E\u901A\u8BA2\u9605",subName:O.name||O.id,ip:l,location:m,ua:y,time:g,viewsInfo:w>0?`${k} / ${w} \u6B21 (\u9605\u540E\u5373\u711A)`:`${k} \u6B21`},o);let A=n.searchParams.get("format")||"base64",L=Ft(O.nodes);if(L.length===0)return new Response("404 Not Found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});let C=L.join(`
-`),E=A==="raw"?C:mt(C);return new Response(E,{status:200,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache","Access-Control-Allow-Origin":"*","Subscription-Userinfo":"upload=0; download=0; total=1073741824000; expire=0","Profile-Update-Interval":"24"}})}let $=H.find(c=>c.id.toLowerCase()===Q.toLowerCase());if($){let c=_e({request:e,userAgent:y,isAuthed:T,isWhitelisted:U,groupAllowedCountries:$.allowedCountries,globalAllowedCountries:lt,proxyClientOnly:gt,isLocal:F});if(!c.allowed){let E=j(t,{time:g,ip:l,location:m,status:c.status,path:n.pathname,type:`\u{1F6AB} CF\u4F18\u9009\u8BA2\u9605\u62E6\u622A [${c.reason}]`,ua:y});return o&&o.waitUntil?o.waitUntil(E):await E,new Response(c.message,{status:c.status,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let p=n.searchParams.get("token")||n.searchParams.get("pwd")||"";if(nt&&!T&&p!==nt)return ot("CF\u4F18\u9009\u8BA2\u9605");let u=Mt(t,l);o&&o.waitUntil?o.waitUntil(u):await u;let w=$.maxViews!==void 0&&$.maxViews!==null&&$.maxViews>0?$.maxViews:0,k=($.views||0)+1;if(w>0&&k>=w){let E=H.filter(h=>h.id.toLowerCase()!==$.id.toLowerCase()),I=pt(t,E);o&&o.waitUntil?o.waitUntil(I):await I}else{$.views=k;let E=pt(t,H);o&&o.waitUntil?o.waitUntil(E):await E}let z=j(t,{time:g,ip:l,location:m,status:200,path:n.pathname,type:`CF\u4F18\u9009\u8BA2\u9605 [${$.name||$.id}]`,ua:y});o&&o.waitUntil?o.waitUntil(z):await z,Oe(t,Z,{subType:"\u72EC\u7ACB CF \u4F18\u9009\u8BA2\u9605",subName:$.name||$.id,ip:l,location:m,ua:y,time:g,viewsInfo:w>0?`${k} / ${w} \u6B21 (\u9605\u540E\u5373\u711A)`:`${k} \u6B21`},o);let A=n.searchParams.get("format")||"base64",L=$.baseVless&&$.baseVless.trim()?$.baseVless.trim():ft,C=Y;if(Array.isArray($.sources)&&$.sources.length>0)if(typeof $.sources[0]=="object")C=$.sources;else{let E=$.sources.map(I=>String(I).toLowerCase());C=Y.filter(I=>I&&I.id&&E.includes(String(I.id).toLowerCase())),C.length===0&&(C=Y)}return await Wt(L,C,A)}if(n.pathname.startsWith("/api/")&&n.pathname!=="/api/captcha"){if(!T)return new Response(JSON.stringify({error:"Unauthorized",message:"\u767B\u5F55\u4F1A\u8BDD\u5DF2\u8FC7\u671F\u6216\u672A\u767B\u5F55\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"}),{status:401,headers:{"Content-Type":"application/json; charset=utf-8"}});if(!i||!r)return new Response(JSON.stringify({success:!1,error:"\u7CFB\u7EDF\u5C1A\u672A\u5B8C\u6210\u521D\u59CB\u5316\u914D\u7F6E"}),{status:500,headers:{"Content-Type":"application/json; charset=utf-8"}})}async function x(c,p=200){let u=typeof c=="string"?c:JSON.stringify(c);return J(new Response(u,{status:p,headers:{"Content-Type":"application/json; charset=utf-8"}}))}if(n.pathname==="/api/session-ping"&&e.method==="POST")return T?x({success:!0}):new Response("Unauthorized",{status:401});if(n.pathname==="/api/security-config"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=String(c.token??"").trim();return p&&!/^[a-zA-Z0-9]{12,33}$/.test(p)?x({error:"\u5B89\u5168\u4EE4\u724C\u5FC5\u987B\u4E3A 12~33 \u4F4D\u5B57\u6BCD\u6216\u6570\u5B57 (a-zA-Z0-9)"},400):(await _t(t,p),c.allowedCountries!==void 0&&await ce(t,c.allowedCountries),c.proxyClientOnly!==void 0&&await de(t,c.proxyClientOnly),x({success:!0}))}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/tg-config"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json();return await ve(t,{enabled:!!c.enabled,token:(c.token||"").trim(),chatId:(c.chatId||"").trim(),apiHost:(c.apiHost||"").trim()||"https://api.telegram.org"}),x({success:!0})}catch(c){return x({error:c.message||"Invalid JSON payload"},400)}}if(n.pathname==="/api/test-tg-notify"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p={enabled:!0,force:!0,token:(c.token||"").trim(),chatId:(c.chatId||"").trim(),apiHost:(c.apiHost||"").trim()||"https://api.telegram.org"};if(!p.token||!p.chatId)return x({error:"Bot Token \u548C Chat ID \u4E0D\u80FD\u4E3A\u7A7A"},400);let u=`\u{1F389} <b>Telegram \u8BA2\u9605\u901A\u77E5\u8FDE\u901A\u6027\u6D4B\u8BD5\u6210\u529F\uFF01</b>
+`,{status:200,headers:{"Content-Type":"text/plain; charset=utf-8"}});let h=e.headers.get("x-forwarded-for")||"",p=e.headers.get("CF-Connecting-IP")||(h?h.split(",")[0].trim():"")||"127.0.0.1",m=e.cf?`${e.cf.country||"Global"} ${e.cf.city||""}`.trim():"Local",b=e.headers.get("User-Agent")||"",g=new Date().toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:!1}),v=n.protocol==="https:"?"; Secure":"",N=ie(e,"auth_session"),k=await ke(t,N,s,a),Y=()=>Ee(t,C,F),ut=(r,f)=>Be(r,f,t,C,j),G=()=>ve(t,s);async function q(r){if(!k||!a)return r;try{let f=await G(),l=new Headers(r.headers);return l.set("Set-Cookie",`auth_session=${f}; Path=/; HttpOnly${v}; SameSite=Lax; Max-Age=600`),new Response(r.body,{status:r.status,statusText:r.statusText,headers:l})}catch{return r}}let[X,R]=await Promise.all([he(t),kt(t)]),W=Lt(p),_=ct(p,X),tt=!W&&ct(p,R);if(!_&&tt){let r=go(p);if(r.shouldLog){let f=r.count>1?`\u{1F6AB} IP\u62E6\u622A\u62D2\u7EDD (\u8FD15\u5206\u949F\u7D2F\u8BA1\u62E6\u622A ${r.count} \u6B21)`:"\u{1F6AB} IP\u62E6\u622A\u62D2\u7EDD",l=H(t,{time:g,ip:p,location:m,status:403,path:n.pathname,type:f,ua:b});o&&o.waitUntil?o.waitUntil(l):await l}return new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}if(!_){let r=fo(n);if(r){!ct(p,R)&&!W&&(R.push(p),await dt(t,R));let f=H(t,{time:g,ip:p,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u89E6\u53D1 WAF \u5A01\u80C1\u6307\u7EB9\u963B\u65AD [${r}] (${n.pathname})\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:b});return o&&o.waitUntil?o.waitUntil(f):await f,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}if(!W&&!k){let f=uo(p);if(!f.allowed)if(f.banned){!ct(p,R)&&!W&&(R.push(p),await dt(t,R));let l=H(t,{time:g,ip:p,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u89E6\u53D1 CC \u5237\u9891\u6076\u610F\u653B\u51FB (${f.count} \u6B21/\u5206)\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:b});return o&&o.waitUntil?o.waitUntil(l):await l,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}else{let l=H(t,{time:g,ip:p,location:m,status:429,path:n.pathname,type:`\u26A0\uFE0F \u89E6\u53D1\u9AD8\u9891\u9650\u6D41\u4FDD\u62A4 (${f.count} \u6B21/\u5206)`,ua:b});return o&&o.waitUntil?o.waitUntil(l):await l,new Response("429 Too Many Requests",{status:429,headers:{"Content-Type":"text/plain; charset=utf-8","Retry-After":"60"}})}}}async function st(r){let f=await Ie(t,p);if(f>=3&&!_){!ct(p,R)&&!W&&(R.push(p),await dt(t,R));let x=H(t,{time:g,ip:p,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u8BA2\u9605\u4EE4\u724C\u66B4\u529B\u7834\u89E3\u5C1D\u8BD5\u8FDE\u7EED\u8FBE 3 \u6B21 (${r})\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:b});return o&&o.waitUntil?o.waitUntil(x):await x,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let l=Math.max(0,3-f),y=H(t,{time:g,ip:p,location:m,status:401,path:n.pathname,type:`\u{1F512} ${r}\u9274\u6743\u672A\u901A\u8FC7 (\u7B2C ${f} \u6B21\u5931\u8D25${_?"\uFF0C\u767D\u540D\u5355\u8C41\u514D":`\uFF0C\u5269\u4F59 ${l} \u6B21\u5C06\u88AB\u6C38\u4E45\u5C01\u7981`})`,ua:b});return o&&o.waitUntil?o.waitUntil(y):await y,new Response("401 Unauthorized",{status:401,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let[J,ht,O,K,it,ft,bt,Q]=await Promise.all([ce(t),re(t),le(t),de(t),pe(t),ue(t),ge(t),jt(t)]),et=n.pathname.replace(/^\/+|\/+$/g,""),M=O.find(r=>r.id.toLowerCase()===et.toLowerCase());if(M){let r=He({request:e,userAgent:b,isAuthed:k,isWhitelisted:_,groupAllowedCountries:M.allowedCountries,globalAllowedCountries:ft,proxyClientOnly:bt,isLocal:W});if(!r.allowed){let A=H(t,{time:g,ip:p,location:m,status:r.status,path:n.pathname,type:`\u{1F6AB} \u666E\u901A\u8BA2\u9605\u62E6\u622A [${r.reason}]`,ua:b});return o&&o.waitUntil?o.waitUntil(A):await A,new Response(r.message,{status:r.status,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let f=n.searchParams.get("token")||n.searchParams.get("pwd")||"";if(it&&!k&&f!==it)return st("\u666E\u901A\u8BA2\u9605");let l=Ft(t,p);o&&o.waitUntil?o.waitUntil(l):await l;let y=M.maxViews!==void 0&&M.maxViews!==null&&M.maxViews>0?M.maxViews:0,x=(M.views||0)+1;if(y>0&&x>=y){let A=O.filter(U=>U.id.toLowerCase()!==M.id.toLowerCase()),I=gt(t,A);o&&o.waitUntil?o.waitUntil(I):await I}else{M.views=x;let A=gt(t,O);o&&o.waitUntil?o.waitUntil(A):await A}let T=H(t,{time:g,ip:p,location:m,status:200,path:n.pathname,type:`\u666E\u901A\u8BA2\u9605 [${M.name||M.id}]`,ua:b});o&&o.waitUntil?o.waitUntil(T):await T,We(t,Q,{subType:"\u72EC\u7ACB\u666E\u901A\u8BA2\u9605",subName:M.name||M.id,ip:p,location:m,ua:b,time:g,viewsInfo:y>0?`${x} / ${y} \u6B21 (\u9605\u540E\u5373\u711A)`:`${x} \u6B21`},o);let B=n.searchParams.get("format")||"base64",$=Wt(M.nodes);if($.length===0)return new Response("404 Not Found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});let V=$.join(`
+`),z=B==="raw"?V:yt(V);return new Response(z,{status:200,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache","Access-Control-Allow-Origin":"*","Subscription-Userinfo":"upload=0; download=0; total=1073741824000; expire=0","Profile-Update-Interval":"24"}})}let E=K.find(r=>r.id.toLowerCase()===et.toLowerCase());if(E){let r=He({request:e,userAgent:b,isAuthed:k,isWhitelisted:_,groupAllowedCountries:E.allowedCountries,globalAllowedCountries:ft,proxyClientOnly:bt,isLocal:W});if(!r.allowed){let I=H(t,{time:g,ip:p,location:m,status:r.status,path:n.pathname,type:`\u{1F6AB} CF\u4F18\u9009\u8BA2\u9605\u62E6\u622A [${r.reason}]`,ua:b});return o&&o.waitUntil?o.waitUntil(I):await I,new Response(r.message,{status:r.status,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let f=n.searchParams.get("token")||n.searchParams.get("pwd")||"";if(it&&!k&&f!==it)return st("CF\u4F18\u9009\u8BA2\u9605");let l=Ft(t,p);o&&o.waitUntil?o.waitUntil(l):await l;let y=E.maxViews!==void 0&&E.maxViews!==null&&E.maxViews>0?E.maxViews:0,x=(E.views||0)+1;if(y>0&&x>=y){let I=K.filter(ot=>ot.id.toLowerCase()!==E.id.toLowerCase()),U=mt(t,I);o&&o.waitUntil?o.waitUntil(U):await U}else{E.views=x;let I=mt(t,K);o&&o.waitUntil?o.waitUntil(I):await I}let T=H(t,{time:g,ip:p,location:m,status:200,path:n.pathname,type:`CF\u4F18\u9009\u8BA2\u9605 [${E.name||E.id}]`,ua:b});o&&o.waitUntil?o.waitUntil(T):await T,We(t,Q,{subType:"\u72EC\u7ACB CF \u4F18\u9009\u8BA2\u9605",subName:E.name||E.id,ip:p,location:m,ua:b,time:g,viewsInfo:y>0?`${x} / ${y} \u6B21 (\u9605\u540E\u5373\u711A)`:`${x} \u6B21`},o);let B=n.searchParams.get("format")||"base64",$=E.baseVless&&E.baseVless.trim()?E.baseVless.trim():ht,V=E.useApiSources!==!1,z=[];if(V&&(z=J,Array.isArray(E.sources)&&E.sources.length>0))if(typeof E.sources[0]=="object")z=E.sources;else{let I=E.sources.map(U=>String(U).toLowerCase());z=J.filter(U=>U&&U.id&&I.includes(String(U.id).toLowerCase())),z.length===0&&(z=J)}let A=[];return E.fixedHosts&&E.fixedHosts.trim()&&A.push({id:"fixed_hosts",name:"",content:E.fixedHosts.trim(),enabled:!0}),A.push(...z),await Gt($,A,B)}if(n.pathname.startsWith("/api/")&&n.pathname!=="/api/captcha"){if(!k)return new Response(JSON.stringify({error:"Unauthorized",message:"\u767B\u5F55\u4F1A\u8BDD\u5DF2\u8FC7\u671F\u6216\u672A\u767B\u5F55\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"}),{status:401,headers:{"Content-Type":"application/json; charset=utf-8"}});if(!i||!c)return new Response(JSON.stringify({success:!1,error:"\u7CFB\u7EDF\u5C1A\u672A\u5B8C\u6210\u521D\u59CB\u5316\u914D\u7F6E"}),{status:500,headers:{"Content-Type":"application/json; charset=utf-8"}})}async function w(r,f=200){let l=typeof r=="string"?r:JSON.stringify(r);return q(new Response(l,{status:f,headers:{"Content-Type":"application/json; charset=utf-8"}}))}if(n.pathname==="/api/session-ping"&&e.method==="POST")return k?w({success:!0}):new Response("Unauthorized",{status:401});if(n.pathname==="/api/security-config"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=String(r.token??"").trim();return f&&!/^[a-zA-Z0-9]{12,33}$/.test(f)?w({error:"\u5B89\u5168\u4EE4\u724C\u5FC5\u987B\u4E3A 12~33 \u4F4D\u5B57\u6BCD\u6216\u6570\u5B57 (a-zA-Z0-9)"},400):(await Vt(t,f),r.allowedCountries!==void 0&&await fe(t,r.allowedCountries),r.proxyClientOnly!==void 0&&await me(t,r.proxyClientOnly),w({success:!0}))}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/tg-config"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json();return await Se(t,{enabled:!!r.enabled,token:(r.token||"").trim(),chatId:(r.chatId||"").trim(),apiHost:(r.apiHost||"").trim()||"https://api.telegram.org"}),w({success:!0})}catch(r){return w({error:r.message||"Invalid JSON payload"},400)}}if(n.pathname==="/api/test-tg-notify"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f={enabled:!0,force:!0,token:(r.token||"").trim(),chatId:(r.chatId||"").trim(),apiHost:(r.apiHost||"").trim()||"https://api.telegram.org"};if(!f.token||!f.chatId)return w({error:"Bot Token \u548C Chat ID \u4E0D\u80FD\u4E3A\u7A7A"},400);let l=`\u{1F389} <b>Telegram \u8BA2\u9605\u901A\u77E5\u8FDE\u901A\u6027\u6D4B\u8BD5\u6210\u529F\uFF01</b>
 
 \u{1F4E1} <b>\u63A8\u9001\u670D\u52A1:</b> CF Workers \u8BA2\u9605\u901A\u77E5\u5F15\u64CE
-\u{1F310} <b>\u53D1\u8D77 IP:</b> <code>${K(l)}</code>
-\u{1F4CD} <b>\u53D1\u8D77\u4F4D\u7F6E:</b> ${K(m)}
-\u23F0 <b>\u6D4B\u8BD5\u65F6\u95F4:</b> ${K(g)}
-\u{1F4AC} <b>Chat ID:</b> <code>${K(p.chatId)}</code>
+\u{1F310} <b>\u53D1\u8D77 IP:</b> <code>${Z(p)}</code>
+\u{1F4CD} <b>\u53D1\u8D77\u4F4D\u7F6E:</b> ${Z(m)}
+\u23F0 <b>\u6D4B\u8BD5\u65F6\u95F4:</b> ${Z(g)}
+\u{1F4AC} <b>Chat ID:</b> <code>${Z(f.chatId)}</code>
 
-\u2705 \u673A\u5668\u4EBA\u914D\u7F6E\u6B63\u786E\uFF0C\u5F53\u6709\u5BA2\u6237\u7AEF\u62C9\u53D6\u8282\u70B9\u8BA2\u9605\u65F6\uFF0C\u5C06\u4F1A\u5728\u6B64\u5904\u5B9E\u65F6\u6536\u5230\u63A8\u9001\uFF01`,w=await jt(t,u,p);return x(w,w.success?200:400)}catch(c){return x({error:c.message},500)}}let Ht=["api","login","logout","favicon.ico","robots.txt","sub","assets","static","dashboard"];if(n.pathname==="/api/custom-groups"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=(c.name||"").trim();if(!p)return x({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A"},400);if(p.length>30)return x({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u8D85\u8FC730\u4E2A\u5B57"},400);let u=((c.id||"").trim()||ut(12,33)).toLowerCase();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(u))return x({error:"\u8BA2\u9605 ID \u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u4EC5\u652F\u6301\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u53CA\u8FDE\u5B57\u7B26"},400);if(Ht.includes(u))return x({error:"\u6B64\u8BA2\u9605 ID \u4E3A\u7CFB\u7EDF\u4FDD\u7559\u5173\u952E\u5B57\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6\u540D\u79F0"},400);if(H.some(h=>h.id.toLowerCase()===u))return x({error:"\u6B64\u8BA2\u9605 ID \u5DF2\u5B58\u5728\u4E8E CF \u4F18\u9009\u8BA2\u9605\u4E2D\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6 ID"},400);let w=Ft(c.nodes||"");if(w.length===0)return x({error:"\u8282\u70B9\u5217\u8868\u4E0D\u80FD\u4E3A\u7A7A\uFF0C\u4E14\u5FC5\u987B\u5305\u542B\u81F3\u5C11\u4E00\u4E2A\u6709\u6548\u7684\u8282\u70B9\u94FE\u63A5\uFF08\u5982 vless://, vmess://, ss://, trojan:// \u7B49\uFF09"},400);let k=w.join(`
-`),z=typeof c.maxViews=="number"?c.maxViews:parseInt(c.maxViews,10),A=!isNaN(z)&&z>0?Math.min(999,Math.max(0,z)):0,L=_.find(h=>h.id.toLowerCase()===u),C=_.filter(h=>h.id.toLowerCase()!==u),E=0;L&&L.maxViews===A?E=L.views||0:E=0;let I=Array.isArray(c.allowedCountries)?c.allowedCountries.map(h=>String(h).trim().toUpperCase()).filter(h=>/^[A-Z]{2}$/.test(h)):typeof c.allowedCountries=="string"?c.allowedCountries.split(",").map(h=>h.trim().toUpperCase()).filter(h=>/^[A-Z]{2}$/.test(h)):[];return C.push({id:u,name:p,maxViews:A,views:E,nodes:k,allowedCountries:I}),await dt(t,C),x({success:!0,id:u,group:{id:u,name:p}})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/custom-groups/batch-delete"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=(Array.isArray(c.ids)?c.ids:[]).map(w=>String(w).toLowerCase().trim()),u=_.filter(w=>w&&w.id&&!p.includes(w.id.toLowerCase()));return await dt(t,u),x({success:!0,count:p.length})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname.startsWith("/api/custom-groups/")&&e.method==="DELETE"||n.pathname==="/api/custom-groups/delete"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});let c="";if(e.method==="DELETE")c=decodeURIComponent(n.pathname.replace("/api/custom-groups/","")).toLowerCase().trim();else try{let u=await e.json();c=String(u.id||"").toLowerCase().trim()}catch{}let p=_.filter(u=>u&&u.id&&u.id.toLowerCase()!==c);return await dt(t,p),x({success:!0})}if(n.pathname==="/api/cf-groups"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=(c.name||"").trim();if(!p)return x({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A"},400);if(p.length>30)return x({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u8D85\u8FC730\u4E2A\u5B57"},400);let u=((c.id||"").trim()||ut(12,33)).toLowerCase();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(u))return x({error:"\u8BA2\u9605 ID \u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u4EC5\u652F\u6301\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u53CA\u8FDE\u5B57\u7B26"},400);if(Ht.includes(u))return x({error:"\u6B64\u8BA2\u9605 ID \u4E3A\u7CFB\u7EDF\u4FDD\u7559\u5173\u952E\u5B57\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6\u540D\u79F0"},400);if(_.some(h=>h.id.toLowerCase()===u))return x({error:"\u6B64\u8BA2\u9605 ID \u5DF2\u5B58\u5728\u4E8E\u666E\u901A\u8BA2\u9605\u4E2D\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6 ID"},400);let w=(c.baseVless||"").trim();if(w){let h=yt(w);if(!h||!h.uuid||!h.port)return x({error:"\u57FA\u7840 VLESS \u6A21\u677F\u8282\u70B9\u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u672A\u80FD\u89E3\u6790\u51FA\u6709\u6548\u7684 UUID \u6216\u7AEF\u53E3"},400)}let k=typeof c.maxViews=="number"?c.maxViews:parseInt(c.maxViews,10),z=!isNaN(k)&&k>0?Math.min(999,Math.max(0,k)):0,A=H.find(h=>h.id.toLowerCase()===u),L=H.filter(h=>h.id.toLowerCase()!==u),C=0;A&&A.maxViews===z?C=A.views||0:C=0;let E=Array.isArray(c.allowedCountries)?c.allowedCountries.map(h=>String(h).trim().toUpperCase()).filter(h=>/^[A-Z]{2}$/.test(h)):typeof c.allowedCountries=="string"?c.allowedCountries.split(",").map(h=>h.trim().toUpperCase()).filter(h=>/^[A-Z]{2}$/.test(h)):[],I=Array.isArray(c.sources)?c.sources.filter(h=>h&&(h.url&&zt(h.url.trim())||h.content&&typeof h.content=="string"&&h.content.trim())):[];return L.push({id:u,name:p,maxViews:z,views:C,baseVless:w,sources:I,allowedCountries:E}),await pt(t,L),x({success:!0,id:u,group:{id:u,name:p}})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/cf-groups/batch-delete"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=(Array.isArray(c.ids)?c.ids:[]).map(w=>String(w).toLowerCase().trim()),u=H.filter(w=>w&&w.id&&!p.includes(w.id.toLowerCase()));return await pt(t,u),x({success:!0,count:p.length})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname.startsWith("/api/cf-groups/")&&e.method==="DELETE"||n.pathname==="/api/cf-groups/delete"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});let c="";if(e.method==="DELETE")c=decodeURIComponent(n.pathname.replace("/api/cf-groups/","")).toLowerCase().trim();else try{let u=await e.json();c=String(u.id||"").toLowerCase().trim()}catch{}let p=H.filter(u=>u&&u.id&&u.id.toLowerCase()!==c);return await pt(t,p),x({success:!0})}if(n.pathname==="/api/sources"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json();if(c.sources&&Array.isArray(c.sources)){let A=[];for(let C of c.sources){if(!C||!C.url)continue;let I=String(C.url).trim().match(/https?:\/\/[^\s]+/gi);if(I&&I.length>1)for(let h of I)A.push({...C,url:h,id:""});else A.push(C)}let L=A.filter(C=>C&&C.url&&zt(C.url.trim())).map((C,E)=>{let I=C.url.trim(),h="\u4F18\u9009\u6E90 "+(E+1);return I.includes("ips-v4")?h="Cloudflare IPv4":I.includes("ips-v6")?h="Cloudflare IPv6":I.includes("client/v4/ips")?h="Cloudflare \u5B98\u65B9 IP":I.includes("ipdb.api.030101.xyz")?I.includes("bestproxy")?h="IPDB \u4F18\u8D28\u53CD\u4EE3":I.includes("cfv4")?h="IPDB CFv4\u53CD\u4EE3":h="IPDB \u4F18\u9009 IP":I.includes("wetest.vip")&&(h="Wetest \u4F18\u9009 IP"),{id:(C.id||"src_"+(E+1)).toLowerCase().trim(),name:C.name||h,url:I,enabled:C.enabled!==!1}});return await St(t,L),x({success:!0,count:L.length})}let p=c.url?c.url.trim():"",u=c.name?c.name.trim():"";if(!u&&p&&(p.includes("ips-v4")?u="Cloudflare IPv4":p.includes("ips-v6")?u="Cloudflare IPv6":p.includes("client/v4/ips")?u="Cloudflare \u5B98\u65B9 IP":p.includes("ipdb.api.030101.xyz")?p.includes("bestproxy")?u="IPDB \u4F18\u8D28\u53CD\u4EE3":p.includes("cfv4")?u="IPDB CFv4\u53CD\u4EE3":u="IPDB \u4F18\u9009 IP":p.includes("wetest.vip")&&(u="Wetest \u4F18\u9009 IP")),!u||!p)return x({error:"\u7F3A\u5C11\u5FC5\u586B\u5B57\u6BB5\uFF08\u540D\u79F0\u548C\u5730\u5740\u4E3A\u5FC5\u586B\uFF09"},400);if(!zt(p))return x({error:"\u4F18\u9009\u6E90\u5730\u5740\u5FC5\u987B\u4E3A\u5408\u6CD5\u7684\u516C\u5171 HTTP/HTTPS \u5730\u5740\uFF0C\u7981\u6B62\u79C1\u6709\u7F51\u7EDC\u5730\u5740"},400);let w=(c.id||"src_"+ut(8,25)).toLowerCase().trim(),k=Y.filter(A=>A.id.toLowerCase()!==w),z={id:w,name:u,url:p,enabled:!0};return k.push(z),await St(t,k),x({success:!0,source:z})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname.startsWith("/api/sources/")&&e.method==="DELETE"){if(!T)return new Response("Unauthorized",{status:401});let c=decodeURIComponent(n.pathname.replace("/api/sources/","")).toLowerCase().trim(),p=Y.filter(u=>u.id.toLowerCase()!==c);return await St(t,p),x({success:!0})}if(n.pathname==="/api/test-cf-nodes"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=(c.baseVless||"").trim()||ft||t.BASE_VLESS||"";if(!p)return x({success:!1,content:"\u672A\u8BBE\u7F6E\u57FA\u7840 VLESS \u6A21\u677F\u8282\u70B9\uFF0C\u4E14\u672A\u68C0\u6D4B\u5230\u5168\u5C40\u57FA\u7840\u8282\u70B9\uFF0C\u8BF7\u5148\u5728\u5F39\u7A97\u8F93\u5165\u6216\u914D\u7F6E\u5168\u5C40\u57FA\u7840\u8282\u70B9"},400);let u=yt(p);if(!u||!u.uuid||!u.port)return x({success:!1,content:"\u57FA\u7840 VLESS \u6A21\u677F\u8282\u70B9\u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u672A\u80FD\u89E3\u6790\u51FA\u6709\u6548\u7684 VLESS \u8282\u70B9\u94FE\u63A5"},400);let w=Y;if(Array.isArray(c.sources)&&c.sources.length>0){let A=[];for(let L of c.sources){if(!L||!L.url)continue;let E=String(L.url).trim().match(/https?:\/\/[^\s]+/gi);if(E&&E.length>1)for(let I of E)A.push({...L,url:I});else A.push(L)}w=A}let k=await Wt(p,w,"raw"),z=await k.text();return x({success:k.ok,status:k.status,content:z},k.status)}catch(c){return x({success:!1,content:"\u751F\u6210\u6D4B\u8BD5\u8282\u70B9\u5931\u8D25: "+(c.message||String(c))},500)}}if(n.pathname==="/api/blocked-ips"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=Array.isArray(c.ips)?c.ips.map(k=>String(k).trim()).filter(k=>k&&!Pt(k)):[],w=(await bt(t)).filter(k=>!p.includes(k));for(let k of w)await Ot(t,k);return await it(t,p),x({success:!0,count:p.length})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/whitelist-ips"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=Array.isArray(c.ips)?c.ips.map(u=>String(u).trim()).filter(Boolean):[];return await ue(t,p),x({success:!0,count:p.length})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/logs/batch-delete"&&e.method==="POST"){if(!T)return new Response("Unauthorized",{status:401});try{let c=await e.json(),p=(Array.isArray(c.indices)?c.indices:[]).map(Number),w=(await Bt(t)).filter((k,z)=>k&&!p.includes(z));return await fe(t,w),x({success:!0,count:p.length})}catch{return x({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/clear-logs"&&e.method==="POST")return T?(await ge(t),x({success:!0})):new Response("Unauthorized",{status:401});if(n.pathname==="/api/captcha"){let{svgDataUri:c,captchaToken:p}=await G();return new Response(JSON.stringify({svg:c,token:p}),{headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}})}if(n.pathname==="/login"&&e.method==="POST"){if(!i||!r)return new Response($t({hasKV:i,hasAdmin:r,hasKvId:d,isPages:f}),{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});try{let c=await Et(t,l);if(!F&&!U&&c.count>=3&&c.lockSeconds>0){let{svgDataUri:at,captchaToken:Tt}=await G();return new Response(At("\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002",at,Tt,c.lockSeconds),{status:429,headers:{"Content-Type":"text/html; charset=utf-8"}})}let p=await e.formData(),u=p.get("password")||"",w=p.get("captcha")||"",k=p.get("captcha_token")||"",A=n.protocol==="https:"?"; Secure":"",L=await ct(w,k);if(L&&(a&&u===a)){await Ot(t,l);let at=await W();return new Response(null,{status:302,headers:{Location:"/","Set-Cookie":`auth_session=${at}; Path=/; HttpOnly${A}; SameSite=Lax; Max-Age=600`}})}let E=await me(t,l),I=E.count,h=E.lockSeconds,Nt=Math.ceil(h/60),Dt="",Rt="";if(L?(Dt="\u7BA1\u7406\u5458\u5BC6\u7801\u9519\u8BEF",Rt="\u26A0\uFE0F \u7BA1\u7406\u5458\u5BC6\u7801\u9519\u8BEF"):(Dt="\u9A8C\u8BC1\u7801\u9519\u8BEF\u6216\u5DF2\u5931\u6548",Rt="\u26A0\uFE0F \u9A8C\u8BC1\u7801\u9519\u8BEF"),I>=3&&!U&&!F){let at=await bt(t);at.includes(l)||(at.push(l),await it(t,at));let Tt=j(t,{time:g,ip:l,location:m,status:403,path:"/login",type:`\u{1F6AB} \u8FDE\u7EED\u767B\u5F55\u5931\u8D25\u8FBE3\u6B21 (${Dt})\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:y});return o&&o.waitUntil?o.waitUntil(Tt):await Tt,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let Me=Math.max(0,3-I),Kt=j(t,{time:g,ip:l,location:m,status:401,path:"/login",type:`${Rt} (\u7B2C ${I} \u6B21\u5931\u8D25\uFF0C\u51B7\u5374\u9501\u5B9A ${Nt} \u5206\u949F${U?"\uFF0C\u767D\u540D\u5355\u8C41\u514D\u5C01\u7981":`\uFF0C\u5269\u4F59 ${Me} \u6B21\u5C06\u88AB\u6C38\u4E45\u5C01\u7981`})`,ua:y});o&&o.waitUntil?o.waitUntil(Kt):await Kt;let{svgDataUri:Ve,captchaToken:je}=await G(),Fe="\u9A8C\u8BC1\u7801\u6216\u5BC6\u7801\u9519\u8BEF\uFF0C\u8BF7\u91CD\u8BD5\u3002";return new Response(At(Fe,Ve,je,U?0:h),{status:401,headers:{"Content-Type":"text/html; charset=utf-8"}})}catch{return new Response("Bad Request",{status:400})}}if(n.pathname==="/logout"){let p=n.protocol==="https:"?"; Secure":"";return new Response(null,{status:302,headers:{Location:"/login","Set-Cookie":`auth_session=; Path=/; HttpOnly${p}; SameSite=Lax; Max-Age=0`}})}if(n.pathname==="/login"){if(!i||!r)return new Response($t({hasKV:i,hasAdmin:r,hasKvId:d,isPages:f}),{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});if(T)return new Response(null,{status:302,headers:{Location:"/"}});let{svgDataUri:c,captchaToken:p}=await G(),u=await Et(t,l),w=U?0:u.lockSeconds,k=w>0?`\u26A0\uFE0F \u5F53\u524D IP \u5904\u4E8E\u51B7\u5374\u9501\u5B9A\u72B6\u6001\uFF08\u5269\u4F59 ${w} \u79D2\uFF09\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002`:"";return new Response(At(k,c,p,w),{status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache"}})}if(n.pathname==="/"){if(!i||!r)return new Response($t({hasKV:i,hasAdmin:r,hasKvId:d,isPages:f}),{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});if(!T)return new Response(null,{status:302,headers:{Location:"/login"}});let c=await Bt(t),p=Ue(n.origin,nt,Y,_,H,c,R,q,lt,gt,Z);return J(new Response(p,{status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache"}}))}if(!U){let c=await bt(t),p=!1;!c.includes(l)&&!F&&(c.push(l),await it(t,c),p=!0);let u=j(t,{time:g,ip:l,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u6076\u610F\u63A2\u6D4B\u4E0D\u5B58\u5728\u8DEF\u5F84 [${n.pathname}]${p?"\uFF0CIP \u5DF2\u88AB\u81EA\u52A8\u5C01\u7981":"\uFF0C\u672C\u5730\u56DE\u73AF\u5730\u5740\u5DF2\u8C41\u514D\u5C01\u7981"}`,ua:y});return o&&o.waitUntil?o.waitUntil(u):await u,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let Jt=j(t,{time:g,ip:l,location:m,status:404,path:n.pathname,type:`\u26A0\uFE0F \u8BBF\u95EE\u4E0D\u5B58\u5728\u9875\u9762 [${n.pathname}] (\u767D\u540D\u5355\u8C41\u514D)`,ua:y});return o&&o.waitUntil?o.waitUntil(Jt):await Jt,new Response("404 Not Found",{status:404})}catch(n){return console.error("Unhandled Worker Exception:",n),new Response(`500 Internal Server Error: ${n.message||String(n)}`,{status:500,headers:{"Content-Type":"text/plain; charset=utf-8"}})}}};export{qo as default};
+\u2705 \u673A\u5668\u4EBA\u914D\u7F6E\u6B63\u786E\uFF0C\u5F53\u6709\u5BA2\u6237\u7AEF\u62C9\u53D6\u8282\u70B9\u8BA2\u9605\u65F6\uFF0C\u5C06\u4F1A\u5728\u6B64\u5904\u5B9E\u65F6\u6536\u5230\u63A8\u9001\uFF01`,y=await Ht(t,l,f);return w(y,y.success?200:400)}catch(r){return w({error:r.message},500)}}let Kt=["api","login","logout","favicon.ico","robots.txt","sub","assets","static","dashboard"];if(n.pathname==="/api/custom-groups"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=(r.name||"").trim();if(!f)return w({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A"},400);if(f.length>30)return w({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u8D85\u8FC730\u4E2A\u5B57"},400);let l=((r.id||"").trim()||lt(12,33)).toLowerCase();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(l))return w({error:"\u8BA2\u9605 ID \u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u4EC5\u652F\u6301\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u53CA\u8FDE\u5B57\u7B26"},400);if(Kt.includes(l))return w({error:"\u6B64\u8BA2\u9605 ID \u4E3A\u7CFB\u7EDF\u4FDD\u7559\u5173\u952E\u5B57\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6\u540D\u79F0"},400);if(K.some(I=>I.id.toLowerCase()===l))return w({error:"\u6B64\u8BA2\u9605 ID \u5DF2\u5B58\u5728\u4E8E CF \u4F18\u9009\u8BA2\u9605\u4E2D\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6 ID"},400);let y=Wt(r.nodes||"");if(y.length===0)return w({error:"\u8282\u70B9\u5217\u8868\u4E0D\u80FD\u4E3A\u7A7A\uFF0C\u4E14\u5FC5\u987B\u5305\u542B\u81F3\u5C11\u4E00\u4E2A\u6709\u6548\u7684\u8282\u70B9\u94FE\u63A5\uFF08\u5982 vless://, vmess://, ss://, trojan:// \u7B49\uFF09"},400);let x=y.join(`
+`),T=typeof r.maxViews=="number"?r.maxViews:parseInt(r.maxViews,10),B=!isNaN(T)&&T>0?Math.min(999,Math.max(0,T)):0,$=O.find(I=>I.id.toLowerCase()===l),V=O.filter(I=>I.id.toLowerCase()!==l),z=0;$&&$.maxViews===B?z=$.views||0:z=0;let A=Array.isArray(r.allowedCountries)?r.allowedCountries.map(I=>String(I).trim().toUpperCase()).filter(I=>/^[A-Z]{2}$/.test(I)):typeof r.allowedCountries=="string"?r.allowedCountries.split(",").map(I=>I.trim().toUpperCase()).filter(I=>/^[A-Z]{2}$/.test(I)):[];return V.push({id:l,name:f,maxViews:B,views:z,nodes:x,allowedCountries:A}),await gt(t,V),w({success:!0,id:l,group:{id:l,name:f}})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/custom-groups/batch-delete"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=(Array.isArray(r.ids)?r.ids:[]).map(y=>String(y).toLowerCase().trim()),l=O.filter(y=>y&&y.id&&!f.includes(y.id.toLowerCase()));return await gt(t,l),w({success:!0,count:f.length})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname.startsWith("/api/custom-groups/")&&e.method==="DELETE"||n.pathname==="/api/custom-groups/delete"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});let r="";if(e.method==="DELETE")r=decodeURIComponent(n.pathname.replace("/api/custom-groups/","")).toLowerCase().trim();else try{let l=await e.json();r=String(l.id||"").toLowerCase().trim()}catch{}let f=O.filter(l=>l&&l.id&&l.id.toLowerCase()!==r);return await gt(t,f),w({success:!0})}if(n.pathname==="/api/cf-groups"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=(r.name||"").trim();if(!f)return w({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A"},400);if(f.length>30)return w({error:"\u8BA2\u9605\u540D\u79F0\u4E0D\u80FD\u8D85\u8FC730\u4E2A\u5B57"},400);let l=((r.id||"").trim()||lt(12,33)).toLowerCase();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(l))return w({error:"\u8BA2\u9605 ID \u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u4EC5\u652F\u6301\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u53CA\u8FDE\u5B57\u7B26"},400);if(Kt.includes(l))return w({error:"\u6B64\u8BA2\u9605 ID \u4E3A\u7CFB\u7EDF\u4FDD\u7559\u5173\u952E\u5B57\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6\u540D\u79F0"},400);if(O.some(L=>L.id.toLowerCase()===l))return w({error:"\u6B64\u8BA2\u9605 ID \u5DF2\u5B58\u5728\u4E8E\u666E\u901A\u8BA2\u9605\u4E2D\uFF0C\u8BF7\u4F7F\u7528\u5176\u4ED6 ID"},400);let y=(r.baseVless||"").trim();if(y){let L=It(y);if(!L||!L.uuid||!L.port)return w({error:"\u57FA\u7840 VLESS \u6A21\u677F\u8282\u70B9\u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u672A\u80FD\u89E3\u6790\u51FA\u6709\u6548\u7684 UUID \u6216\u7AEF\u53E3"},400)}let x=typeof r.maxViews=="number"?r.maxViews:parseInt(r.maxViews,10),T=!isNaN(x)&&x>0?Math.min(999,Math.max(0,x)):0,B=K.find(L=>L.id.toLowerCase()===l),$=K.filter(L=>L.id.toLowerCase()!==l),V=0;B&&B.maxViews===T?V=B.views||0:V=0;let z=Array.isArray(r.allowedCountries)?r.allowedCountries.map(L=>String(L).trim().toUpperCase()).filter(L=>/^[A-Z]{2}$/.test(L)):typeof r.allowedCountries=="string"?r.allowedCountries.split(",").map(L=>L.trim().toUpperCase()).filter(L=>/^[A-Z]{2}$/.test(L)):[],A=Array.isArray(r.sources)?Ot(r.sources):[];if(Array.isArray(r.sources)&&r.sources.length>0&&A.length===0)return w({error:"\u4F18\u9009\u63A5\u53E3\u6E90\u5730\u5740\u4E0D\u5408\u6CD5\uFF0C\u8BF7\u586B\u5199\u6709\u6548\u7684\u516C\u5171 HTTP/HTTPS \u5730\u5740\u6216 IP/\u57DF\u540D"},400);let I=typeof r.fixedHosts=="string"?r.fixedHosts.trim():"",U=Jt(I);if(U.invalidLines.length>0)return w({error:`\u56FA\u5B9A\u4F18\u9009 IP/\u57DF\u540D\u4E2D\u5B58\u5728\u65E0\u6548\u6761\u76EE: "${U.invalidLines[0]}"\uFF08\u8BF7\u586B\u5199\u5408\u6CD5\u7684 IPv4 / IPv6 / CIDR / \u57DF\u540D\uFF0C\u4E0D\u652F\u6301 http(s):// \u63A5\u53E3\u5730\u5740\uFF09`},400);let ot=r.useApiSources!==!1;return!ot&&!U.validText?w({error:"\u5173\u95ED API \u63A5\u53E3\u6E90\u65F6\uFF0C\u8BF7\u81F3\u5C11\u8F93\u5165\u4E00\u4E2A\u6709\u6548\u7684\u56FA\u5B9A\u4F18\u9009 IP \u6216\u57DF\u540D"},400):($.push({id:l,name:f,maxViews:T,views:V,baseVless:y,fixedHosts:U.validText,useApiSources:ot,sources:A,allowedCountries:z}),await mt(t,$),w({success:!0,id:l,group:{id:l,name:f}}))}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/cf-groups/batch-delete"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=(Array.isArray(r.ids)?r.ids:[]).map(y=>String(y).toLowerCase().trim()),l=K.filter(y=>y&&y.id&&!f.includes(y.id.toLowerCase()));return await mt(t,l),w({success:!0,count:f.length})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname.startsWith("/api/cf-groups/")&&e.method==="DELETE"||n.pathname==="/api/cf-groups/delete"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});let r="";if(e.method==="DELETE")r=decodeURIComponent(n.pathname.replace("/api/cf-groups/","")).toLowerCase().trim();else try{let l=await e.json();r=String(l.id||"").toLowerCase().trim()}catch{}let f=K.filter(l=>l&&l.id&&l.id.toLowerCase()!==r);return await mt(t,f),w({success:!0})}if(n.pathname==="/api/sources"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json();if(r.sources&&Array.isArray(r.sources)){let B=Ot(r.sources);return await $t(t,B),w({success:!0,count:B.length})}let f=r.url?r.url.trim():"",l=r.name?r.name.trim():"";if(!l&&f&&(f.includes("ips-v4")?l="Cloudflare IPv4":f.includes("ips-v6")?l="Cloudflare IPv6":f.includes("client/v4/ips")?l="Cloudflare \u5B98\u65B9 IP":f.includes("ipdb.api.030101.xyz")?f.includes("bestproxy")?l="IPDB \u4F18\u8D28\u53CD\u4EE3":f.includes("cfv4")?l="IPDB CFv4\u53CD\u4EE3":l="IPDB \u4F18\u9009 IP":f.includes("wetest.vip")&&(l="Wetest \u4F18\u9009 IP")),!l||!f)return w({error:"\u7F3A\u5C11\u5FC5\u586B\u5B57\u6BB5\uFF08\u540D\u79F0\u548C\u5730\u5740\u4E3A\u5FC5\u586B\uFF09"},400);if(!qt(f))return w({error:"\u4F18\u9009\u6E90\u5730\u5740\u5FC5\u987B\u4E3A\u5408\u6CD5\u7684\u516C\u5171 HTTP/HTTPS \u5730\u5740\uFF0C\u7981\u6B62\u79C1\u6709\u7F51\u7EDC\u5730\u5740"},400);let y=(r.id||"src_"+lt(8,25)).toLowerCase().trim(),x=J.filter(B=>B.id.toLowerCase()!==y),T={id:y,name:l,url:f,enabled:!0};return x.push(T),await $t(t,x),w({success:!0,source:T})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname.startsWith("/api/sources/")&&e.method==="DELETE"){if(!k)return new Response("Unauthorized",{status:401});let r=decodeURIComponent(n.pathname.replace("/api/sources/","")).toLowerCase().trim(),f=J.filter(l=>l.id.toLowerCase()!==r);return await $t(t,f),w({success:!0})}if(n.pathname==="/api/test-cf-nodes"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=(r.baseVless||"").trim()||ht||t.BASE_VLESS||"";if(!f)return w({success:!1,content:"\u672A\u8BBE\u7F6E\u57FA\u7840 VLESS \u6A21\u677F\u8282\u70B9\uFF0C\u4E14\u672A\u68C0\u6D4B\u5230\u5168\u5C40\u57FA\u7840\u8282\u70B9\uFF0C\u8BF7\u5148\u5728\u5F39\u7A97\u8F93\u5165\u6216\u914D\u7F6E\u5168\u5C40\u57FA\u7840\u8282\u70B9"},400);let l=It(f);if(!l||!l.uuid||!l.port)return w({success:!1,content:"\u57FA\u7840 VLESS \u6A21\u677F\u8282\u70B9\u683C\u5F0F\u4E0D\u5408\u6CD5\uFF0C\u672A\u80FD\u89E3\u6790\u51FA\u6709\u6548\u7684 VLESS \u8282\u70B9\u94FE\u63A5"},400);let y=typeof r.fixedHosts=="string"?r.fixedHosts.trim():"",x=Jt(y);if(x.invalidLines.length>0)return w({success:!1,content:`\u56FA\u5B9A\u4F18\u9009 IP/\u57DF\u540D\u4E2D\u5B58\u5728\u65E0\u6548\u6761\u76EE: "${x.invalidLines[0]}"`},400);let T=r.useApiSources!==!1,B=[];if(T)if(Array.isArray(r.sources)&&r.sources.length>0)if(typeof r.sources[0]=="object")B=Ot(r.sources);else{let A=r.sources.map(I=>String(I).toLowerCase());B=J.filter(I=>I&&I.id&&A.includes(String(I.id).toLowerCase())),B.length===0&&(B=J)}else B=J;let $=[];if(x.validText&&$.push({id:"fixed_hosts",name:"",content:x.validText,enabled:!0}),$.push(...B),$.length===0)return w({success:!1,content:"\u8BF7\u81F3\u5C11\u586B\u5199\u4E00\u4E2A\u56FA\u5B9A\u4F18\u9009 IP/\u57DF\u540D\uFF0C\u6216\u542F\u7528\u5E76\u914D\u7F6E\u4F18\u9009 API \u63A5\u53E3\u6E90"},400);let V=await Gt(f,$,"raw"),z=await V.text();return w({success:V.ok,status:V.status,content:z},V.status)}catch(r){return w({success:!1,content:"\u751F\u6210\u6D4B\u8BD5\u8282\u70B9\u5931\u8D25: "+(r.message||String(r))},500)}}if(n.pathname==="/api/blocked-ips"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=Array.isArray(r.ips)?r.ips.map(x=>String(x).trim()).filter(x=>x&&!Lt(x)):[],y=(await kt(t)).filter(x=>!f.includes(x));for(let x of y)await Ut(t,x);return await dt(t,f),w({success:!0,count:f.length})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/whitelist-ips"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=Array.isArray(r.ips)?r.ips.map(l=>String(l).trim()).filter(Boolean):[];return await be(t,f),w({success:!0,count:f.length})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/logs/batch-delete"&&e.method==="POST"){if(!k)return new Response("Unauthorized",{status:401});try{let r=await e.json(),f=(Array.isArray(r.indices)?r.indices:[]).map(Number),y=(await zt(t)).filter((x,T)=>x&&!f.includes(T));return await ye(t,y),w({success:!0,count:f.length})}catch{return w({error:"Invalid JSON payload"},400)}}if(n.pathname==="/api/clear-logs"&&e.method==="POST")return k?(await xe(t),w({success:!0})):new Response("Unauthorized",{status:401});if(n.pathname==="/api/captcha"){let{svgDataUri:r,captchaToken:f}=await Y();return new Response(JSON.stringify({svg:r,token:f}),{headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}})}if(n.pathname==="/login"&&e.method==="POST"){if(!i||!c)return new Response(_t({hasKV:i,hasAdmin:c,hasKvId:d,isPages:u}),{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});try{let r=await Dt(t,p);if(!W&&!_&&r.count>=3&&r.lockSeconds>0){let{svgDataUri:rt,captchaToken:Bt}=await Y();return new Response(Rt("\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002",rt,Bt,r.lockSeconds),{status:429,headers:{"Content-Type":"text/html; charset=utf-8"}})}let f=await e.formData(),l=f.get("password")||"",y=f.get("captcha")||"",x=f.get("captcha_token")||"",B=n.protocol==="https:"?"; Secure":"",$=await ut(y,x);if($&&(a&&l===a)){await Ut(t,p);let rt=await G();return new Response(null,{status:302,headers:{Location:"/","Set-Cookie":`auth_session=${rt}; Path=/; HttpOnly${B}; SameSite=Lax; Max-Age=600`}})}let z=await we(t,p),A=z.count,I=z.lockSeconds,U=Math.ceil(I/60),ot="",L="";if($?(ot="\u7BA1\u7406\u5458\u5BC6\u7801\u9519\u8BEF",L="\u26A0\uFE0F \u7BA1\u7406\u5458\u5BC6\u7801\u9519\u8BEF"):(ot="\u9A8C\u8BC1\u7801\u9519\u8BEF\u6216\u5DF2\u5931\u6548",L="\u26A0\uFE0F \u9A8C\u8BC1\u7801\u9519\u8BEF"),A>=3&&!_&&!W){let rt=await kt(t);rt.includes(p)||(rt.push(p),await dt(t,rt));let Bt=H(t,{time:g,ip:p,location:m,status:403,path:"/login",type:`\u{1F6AB} \u8FDE\u7EED\u767B\u5F55\u5931\u8D25\u8FBE3\u6B21 (${ot})\uFF0CIP \u5DF2\u88AB\u6C38\u4E45\u5C01\u7981`,ua:b});return o&&o.waitUntil?o.waitUntil(Bt):await Bt,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let Ge=Math.max(0,3-A),Yt=H(t,{time:g,ip:p,location:m,status:401,path:"/login",type:`${L} (\u7B2C ${A} \u6B21\u5931\u8D25\uFF0C\u51B7\u5374\u9501\u5B9A ${U} \u5206\u949F${_?"\uFF0C\u767D\u540D\u5355\u8C41\u514D\u5C01\u7981":`\uFF0C\u5269\u4F59 ${Ge} \u6B21\u5C06\u88AB\u6C38\u4E45\u5C01\u7981`})`,ua:b});o&&o.waitUntil?o.waitUntil(Yt):await Yt;let{svgDataUri:Je,captchaToken:Ke}=await Y(),qe="\u9A8C\u8BC1\u7801\u6216\u5BC6\u7801\u9519\u8BEF\uFF0C\u8BF7\u91CD\u8BD5\u3002";return new Response(Rt(qe,Je,Ke,_?0:I),{status:401,headers:{"Content-Type":"text/html; charset=utf-8"}})}catch{return new Response("Bad Request",{status:400})}}if(n.pathname==="/logout"){let f=n.protocol==="https:"?"; Secure":"";return new Response(null,{status:302,headers:{Location:"/login","Set-Cookie":`auth_session=; Path=/; HttpOnly${f}; SameSite=Lax; Max-Age=0`}})}if(n.pathname==="/login"){if(!i||!c)return new Response(_t({hasKV:i,hasAdmin:c,hasKvId:d,isPages:u}),{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});if(k)return new Response(null,{status:302,headers:{Location:"/"}});let{svgDataUri:r,captchaToken:f}=await Y(),l=await Dt(t,p),y=_?0:l.lockSeconds,x=y>0?`\u26A0\uFE0F \u5F53\u524D IP \u5904\u4E8E\u51B7\u5374\u9501\u5B9A\u72B6\u6001\uFF08\u5269\u4F59 ${y} \u79D2\uFF09\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002`:"";return new Response(Rt(x,r,f,y),{status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache"}})}if(n.pathname==="/"){if(!i||!c)return new Response(_t({hasKV:i,hasAdmin:c,hasKvId:d,isPages:u}),{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});if(!k)return new Response(null,{status:302,headers:{Location:"/login"}});let r=await zt(t),f=je(n.origin,it,J,O,K,r,R,X,ft,bt,Q);return q(new Response(f,{status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",Pragma:"no-cache"}}))}if(!_){let r=await kt(t),f=!1;!r.includes(p)&&!W&&(r.push(p),await dt(t,r),f=!0);let l=H(t,{time:g,ip:p,location:m,status:403,path:n.pathname,type:`\u{1F6AB} \u6076\u610F\u63A2\u6D4B\u4E0D\u5B58\u5728\u8DEF\u5F84 [${n.pathname}]${f?"\uFF0CIP \u5DF2\u88AB\u81EA\u52A8\u5C01\u7981":"\uFF0C\u672C\u5730\u56DE\u73AF\u5730\u5740\u5DF2\u8C41\u514D\u5C01\u7981"}`,ua:b});return o&&o.waitUntil?o.waitUntil(l):await l,new Response("403 Forbidden",{status:403,headers:{"Content-Type":"text/plain; charset=utf-8"}})}let Zt=H(t,{time:g,ip:p,location:m,status:404,path:n.pathname,type:`\u26A0\uFE0F \u8BBF\u95EE\u4E0D\u5B58\u5728\u9875\u9762 [${n.pathname}] (\u767D\u540D\u5355\u8C41\u514D)`,ua:b});return o&&o.waitUntil?o.waitUntil(Zt):await Zt,new Response("404 Not Found",{status:404})}catch(n){return console.error("Unhandled Worker Exception:",n),new Response(`500 Internal Server Error: ${n.message||String(n)}`,{status:500,headers:{"Content-Type":"text/plain; charset=utf-8"}})}}};export{en as default};
