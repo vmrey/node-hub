@@ -62,6 +62,7 @@ export function renderCfSubTab(origin, subToken, cfGroups, sources) {
                   ? g.fixedHosts.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('//') && !l.startsWith(';')).length
                   : 0;
                 const useApi = g.useApiSources !== false;
+                const customSourceCount = Array.isArray(g.sources) ? g.sources.length : 0;
                 return `
                   <tr class="cf-table-row" data-index="${idx}" data-id="${safeId}">
                     <td class="checkbox-cell">
@@ -96,7 +97,11 @@ export function renderCfSubTab(origin, subToken, cfGroups, sources) {
                           <span class="node-count-badge" style="background: #f3e8ff; color: #7e22ce; font-size: 11px;" title="仅使用固定 IP/域名，不请求外部 API 接口">
                             🎯 仅固定
                           </span>
-                        ` : ''}
+                        ` : (customSourceCount > 0 ? `
+                          <span class="node-count-badge" style="background: #eef2ff; color: #4338ca; font-size: 11px;" title="该订阅已独立配置 ${customSourceCount} 个优选接口源">
+                            📡 ${customSourceCount} 个独立源
+                          </span>
+                        ` : '')}
                         ${g.allowedCountries && g.allowedCountries.length > 0 ? `
                           <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px;" title="仅开放指定国家: ${escapeHtml(g.allowedCountries.join(', '))}">
                             🌍 ${escapeHtml(g.allowedCountries.join(', '))}
@@ -192,7 +197,7 @@ export function renderCfSubTab(origin, subToken, cfGroups, sources) {
             <div class="form-field">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <label style="margin-bottom: 0;">优选 IP 接口源配置 (多行批量输入):</label>
+                  <label style="margin-bottom: 0;">优选 IP 接口源配置 (当前分组独立配置):</label>
                   <label style="display: inline-flex; align-items: center; gap: 5px; margin-bottom: 0; font-size: 12px; font-weight: 600; color: var(--text-title); cursor: pointer;">
                     <input type="checkbox" id="form-cf-group-use-api" checked onchange="toggleCfApiSourcesState()" style="width: 15px; height: 15px; cursor: pointer;" />
                     <span>启用 API 接口源拉取</span>

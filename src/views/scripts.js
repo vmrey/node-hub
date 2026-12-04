@@ -626,7 +626,7 @@ function formatSourceLine(s) {
   return (s.name && !s.name.startsWith('源-') && !s.name.startsWith('优选源')) ? (s.name + ',' + s.url) : (s.url || '');
 }
 
-function parseGlobalSourcesText(rawText, isTestMode = false) {
+function parseGlobalSourcesText(rawText, isTestMode = false, referenceSources = allSourcesData) {
   const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
   const expandedLines = [];
   for (const l of rawLines) {
@@ -662,7 +662,7 @@ function parseGlobalSourcesText(rawText, isTestMode = false) {
     if (srcTarget.startsWith('http://') || srcTarget.startsWith('https://')) {
       let srcId = isTestMode ? ('test_src_' + counter) : '';
       if (!isTestMode) {
-        const existing = allSourcesData.find(s => s.url === srcTarget);
+        const existing = (referenceSources || []).find(s => s && s.url === srcTarget);
         if (existing) {
           srcId = existing.id;
           if (!srcName) srcName = existing.name;
@@ -747,7 +747,17 @@ function openEditCfGroupModal(id) {
   
   const sourcesTextEl = document.getElementById('global-sources-text');
   if (sourcesTextEl) {
-    sourcesTextEl.value = allSourcesData.map(formatSourceLine).filter(Boolean).join('\\n');
+    let groupSourcesToDisplay = allSourcesData;
+    if (target && Array.isArray(target.sources) && target.sources.length > 0) {
+      if (typeof target.sources[0] === 'object') {
+        groupSourcesToDisplay = target.sources;
+      } else {
+        const targetIds = target.sources.map(sid => String(sid).toLowerCase());
+        const matched = allSourcesData.filter(s => s && s.id && targetIds.includes(String(s.id).toLowerCase()));
+        if (matched.length > 0) groupSourcesToDisplay = matched;
+      }
+    }
+    sourcesTextEl.value = groupSourcesToDisplay.map(formatSourceLine).filter(Boolean).join('\\n');
   }
   toggleCfApiSourcesState();
   updateCfFixedHostsStats();
@@ -804,31 +814,39 @@ async function submitCfGroupForm(e) {
   const useApiEl = document.getElementById('form-cf-group-use-api');
   const useApiSources = useApiEl ? useApiEl.checked : true;
 
-  if (!useApiSources && !fixedHosts) {
+  // 1. 解析当前订阅组独立的优选接口源（仅保存在当前订阅组中，不影响其他订阅组）
+  const existingGroup = allCfGroupsData.find(g => g.id.toLowerCase() === id.toLowerCase());
+  const referenceSources = (existingGroup && Array.isArray(existingGroup.sources) && existingGroup.sources.length > 0 && typeof existingGroup.sources[0] === 'object')
+    ? existingGroup.sources
+    : allSourcesData;
+
+  const sourcesTextEl = document.getElementById('global-sources-text');
+  const rawSourcesText = sourcesTextEl ? sourcesTextEl.value.trim() : '';
+  let groupSources = [];
+  if (rawSourcesText) {
+    groupSources = parseGlobalSourcesText(rawSourcesText, false, referenceSources);
+    if (useApiSources && groupSources.length === 0) {
+      showToast('优选源配置中未识别到有效的接口 URL 或 IP/域名！', 'error');
+      return;
+    }
+  }
+
+  let effectiveUseApi = useApiSources;
+  if (effectiveUseApi && groupSources.length === 0) {
+    if (!fixedHosts) {
+      showToast('请至少填写固定优选 IP/域名，或在优选接口源配置中输入至少一个有效的 API 地址！', 'error');
+      return;
+    }
+    // 已清空 API 源框且填写了固定 IP/域名时，自动关闭 API 拉取避免回退到默认全局源
+    effectiveUseApi = false;
+  }
+
+  if (!effectiveUseApi && !fixedHosts) {
     showToast('已关闭 API 接口源拉取，请至少填写一个固定优选 IP 或域名！', 'error');
     return;
   }
 
-  // 1. 仅在开启 API 接口源拉取且文本域非空时同步保存优选源
-  const sourcesTextEl = document.getElementById('global-sources-text');
-  if (useApiSources && sourcesTextEl) {
-    const rawText = sourcesTextEl.value.trim();
-    if (rawText) {
-      const parsedSources = parseGlobalSourcesText(rawText, false);
-      if (parsedSources.length === 0) {
-        showToast('优选源配置中未识别到有效的接口 URL 或 IP/域名！', 'error');
-        return;
-      }
-
-      await fetch('/api/sources', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sources: parsedSources })
-      });
-    }
-  }
-
-  // 2. 保存 CF 优选订阅
+  // 2. 保存 CF 优选订阅（独立存储该分组的 sources）
   const rawCountries = document.getElementById('form-cf-group-allowed-countries') ? document.getElementById('form-cf-group-allowed-countries').value.trim() : '';
   const allowedCountries = rawCountries ? rawCountries.split(',').map(c => c.trim().toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)) : [];
 
@@ -836,7 +854,7 @@ async function submitCfGroupForm(e) {
     const res = await fetch('/api/cf-groups', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, name, maxViews, baseVless, fixedHosts, useApiSources, sources: [], allowedCountries })
+      body: JSON.stringify({ id, name, maxViews, baseVless, fixedHosts, useApiSources: effectiveUseApi, sources: groupSources, allowedCountries })
     });
 
     if (res.ok) {

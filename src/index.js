@@ -992,11 +992,11 @@ export default {
               : []);
 
         const validatedSources = Array.isArray(body.sources)
-          ? body.sources.filter(s => s && (
-              (s.url && isValidPublicUrl(s.url.trim())) ||
-              (s.content && typeof s.content === 'string' && s.content.trim())
-            ))
+          ? normalizeSourceList(body.sources)
           : [];
+        if (Array.isArray(body.sources) && body.sources.length > 0 && validatedSources.length === 0) {
+          return authedJsonResponse({ error: '优选接口源地址不合法，请填写有效的公共 HTTP/HTTPS 地址或 IP/域名' }, 400);
+        }
 
         const rawFixedHosts = typeof body.fixedHosts === 'string' ? body.fixedHosts.trim() : '';
         const fixedCheck = validateFixedHostsText(rawFixedHosts);
@@ -1221,7 +1221,13 @@ export default {
         let apiSources = [];
         if (useApiSources) {
           if (Array.isArray(body.sources) && body.sources.length > 0) {
-            apiSources = normalizeSourceList(body.sources);
+            if (typeof body.sources[0] === 'object') {
+              apiSources = normalizeSourceList(body.sources);
+            } else {
+              const targetIds = body.sources.map(id => String(id).toLowerCase());
+              apiSources = sources.filter(s => s && s.id && targetIds.includes(String(s.id).toLowerCase()));
+              if (apiSources.length === 0) apiSources = sources;
+            }
           } else {
             apiSources = sources;
           }
