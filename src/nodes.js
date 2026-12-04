@@ -1,5 +1,5 @@
 import { safeBase64Encode, safeBase64Decode, safeEncodeURIComponent, safeDecodeURIComponent } from './utils/encoding.js';
-import { isIpAddress, formatHostAddress, extractCleanHost, parseHostAndPort } from './utils/network.js';
+import { isIpAddress, formatHostAddress, extractCleanHost, parseHostAndPort, isValidTargetHost } from './utils/network.js';
 
 // 解析单条 VLESS 字符串（内部基础解析方法，支持小火箭私有Base64、标准Xray明文、多协议等）
 function parseSingleVless(rawInput) {
@@ -622,20 +622,28 @@ export function extractIPEntriesFromText(text) {
     }
     if (!line) continue;
 
-    // 检查逗号分隔：区分是一行多 IP 还是 CSV (ip,port,remark...)
+    // 检查逗号分隔：区分是一行多 IP、CSV (ip,port,remark...) 还是 "名称,IP/域名"
     if (line.includes(',')) {
       const parts = line.split(',').map(p => p.trim()).filter(Boolean);
-      // 如果第二个元素是端口数字（1-65535），则为 CSV 格式 (ip,port,remark...)
+      // 情况 1：第二个元素是端口数字（1-65535），则为 CSV 格式 (host,port,remark...)
       if (parts.length >= 2 && /^\d+$/.test(parts[1]) && parseInt(parts[1], 10) > 0 && parseInt(parts[1], 10) <= 65535) {
         entries.push({ raw: parts[0], port: parts[1], remark: remark || parts.slice(2).join('-') });
         continue;
-      } else {
-        // 多个以逗号隔开的独立 IP/CIDR 地址
-        for (const part of parts) {
-          entries.push({ raw: part, remark });
-        }
-        continue;
       }
+      // 情况 2：两列且第一列非主机地址、第二列为合法主机地址（如 "香港优选,1.1.1.1:443" 或 "移动,cf.example.com"）
+      if (parts.length === 2) {
+        const firstInfo = parseHostAndPort(parts[0]);
+        const secondInfo = parseHostAndPort(parts[1]);
+        if ((!firstInfo || !isValidTargetHost(firstInfo.host)) && secondInfo && isValidTargetHost(secondInfo.host)) {
+          entries.push({ raw: parts[1], remark: remark || parts[0] });
+          continue;
+        }
+      }
+      // 情况 3：多个以逗号隔开的独立 IP/CIDR/域名地址
+      for (const part of parts) {
+        entries.push({ raw: part, remark });
+      }
+      continue;
     }
 
     // 检查空格分隔（某些测速工具输出 ip port）
@@ -725,9 +733,10 @@ export async function fetchIPsAndGenerateNodes(baseVless, selectedSources, forma
       if (!rawHost) return;
 
       const hostInfo = parseHostAndPort(rawHost, entryPort);
-      if (!hostInfo || !hostInfo.host) return;
+      if (!hostInfo || !hostInfo.host || !isValidTargetHost(hostInfo.host)) return;
 
       const cleanHost = hostInfo.host;
+      if (hostInfo.port && (!/^\d+$/.test(hostInfo.port) || parseInt(hostInfo.port, 10) <= 0 || parseInt(hostInfo.port, 10) > 65535)) return;
       const targetPort = hostInfo.port || parsed.port || '443';
 
       const srcNameClean = (source && source.name && !source.name.startsWith('源-') && !source.name.startsWith('http'))
@@ -881,4 +890,54 @@ export async function handleSubscription(request, env, sources, defaultBaseVless
   }
 
   return await fetchIPsAndGenerateNodes(baseVless, selectedSources, format);
+}
+
+/**
+ * 校验并清洗固定优选 IP / 域名多行文本
+ * 返回 { validText, validCount, invalidLines }
+ */
+export function validateFixedHostsText(rawText) {
+  if (!rawText || typeof rawText !== 'string') {
+    return { validText: '', validCount: 0, invalidLines: [] };
+  }
+  const lines = rawText.replace(/\r\n|\r/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+  const validLines = [];
+  const invalidLines = [];
+  let validCount = 0;
+
+  for (const line of lines) {
+    if (line.startsWith('#') || line.startsWith('//') || line.startsWith(';')) {
+      continue;
+    }
+    if (/^https?:\/\//i.test(line) || line.includes('://')) {
+      invalidLines.push(line);
+      continue;
+    }
+    const entries = extractIPEntriesFromText(line);
+    if (entries.length === 0) {
+      invalidLines.push(line);
+      continue;
+    }
+    let lineValid = true;
+    for (const entry of entries) {
+      const info = parseHostAndPort(String(entry.raw || ''), entry.port || '');
+      const portValid = !info || !info.port || (/^\d+$/.test(info.port) && parseInt(info.port, 10) > 0 && parseInt(info.port, 10) <= 65535);
+      if (!info || !info.host || !isValidTargetHost(info.host) || !portValid) {
+        lineValid = false;
+        break;
+      }
+    }
+    if (!lineValid) {
+      invalidLines.push(line);
+    } else {
+      validLines.push(line);
+      validCount += entries.length;
+    }
+  }
+
+  return {
+    validText: validLines.join('\n'),
+    validCount,
+    invalidLines
+  };
 }

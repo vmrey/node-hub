@@ -58,6 +58,10 @@ export function renderCfSubTab(origin, subToken, cfGroups, sources) {
                 const currentViews = g.views || 0;
                 const safeName = escapeHtml(g.name || '未命名优选订阅');
                 const safeId = escapeHtml(g.id);
+                const fixedCount = g.fixedHosts
+                  ? g.fixedHosts.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('//') && !l.startsWith(';')).length
+                  : 0;
+                const useApi = g.useApiSources !== false;
                 return `
                   <tr class="cf-table-row" data-index="${idx}" data-id="${safeId}">
                     <td class="checkbox-cell">
@@ -81,12 +85,24 @@ export function renderCfSubTab(origin, subToken, cfGroups, sources) {
                       `}
                     </td>
                     <td style="font-weight: 600; color: var(--text-title); font-size: 14px;" title="${safeName}">
-                      ${safeName}
-                      ${g.allowedCountries && g.allowedCountries.length > 0 ? `
-                        <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px; margin-left: 6px;" title="仅开放指定国家: ${escapeHtml(g.allowedCountries.join(', '))}">
-                          🌍 ${escapeHtml(g.allowedCountries.join(', '))}
-                        </span>
-                      ` : ''}
+                      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span>${safeName}</span>
+                        ${fixedCount > 0 ? `
+                          <span class="node-count-badge" style="background: #fef3c7; color: #b45309; font-size: 11px;" title="当前订阅组已固定 ${fixedCount} 行 IP/域名">
+                            📌 ${fixedCount} 个固定
+                          </span>
+                        ` : ''}
+                        ${!useApi ? `
+                          <span class="node-count-badge" style="background: #f3e8ff; color: #7e22ce; font-size: 11px;" title="仅使用固定 IP/域名，不请求外部 API 接口">
+                            🎯 仅固定
+                          </span>
+                        ` : ''}
+                        ${g.allowedCountries && g.allowedCountries.length > 0 ? `
+                          <span class="node-count-badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px;" title="仅开放指定国家: ${escapeHtml(g.allowedCountries.join(', '))}">
+                            🌍 ${escapeHtml(g.allowedCountries.join(', '))}
+                          </span>
+                        ` : ''}
+                      </div>
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                       <div class="table-actions">
@@ -156,18 +172,40 @@ export function renderCfSubTab(origin, subToken, cfGroups, sources) {
               </div>
             </div>
 
-            <!-- 优选 IP 接口源配置 (多行文本域批量配置) -->
+            <!-- 固定优选 IP / 域名 (当前分组专属) -->
             <div class="form-field">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <label style="margin-bottom: 0;">优选 IP 接口源配置 (多行批量输入，格式：名称,URL 或 单纯 URL):</label>
+                <label style="margin-bottom: 0;">固定优选 IP / 域名 (当前分组专属，可选):</label>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn-action btn-secondary" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="pasteClipboard('form-cf-group-fixed-hosts')">📋 粘贴</button>
+                  <button type="button" class="btn-action btn-danger" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="clearInput('form-cf-group-fixed-hosts')">清空</button>
+                </div>
+              </div>
+              <textarea id="form-cf-group-fixed-hosts" class="form-textarea" style="min-height: 120px; margin-bottom: 6px; font-family: monospace; font-size: 12px; line-height: 1.6;" placeholder="一行一个已知的优选 IP 或域名，支持端口与备注：&#10;104.16.132.229&#10;1.0.0.1:8443#香港优选&#10;[2606:4700::1]:443#IPv6节点&#10;cf.example.com#优选域名&#10;cdn.example.com:2053#移动专线&#10;173.245.48.0/20" oninput="updateCfFixedHostsStats()"></textarea>
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); padding: 0 2px; gap: 8px;">
+                <span>💡 支持 IPv4、IPv6、CIDR 及域名（支持 <code>:端口</code> 与 <code>#备注</code>），固定后优先生成节点</span>
+                <span id="cf-fixed-hosts-stats" style="color: var(--code-color); font-family: monospace; font-weight: 600; white-space: nowrap;">0 个字符 | 0 行</span>
+              </div>
+            </div>
+
+            <!-- 优选 IP 接口源配置 (多行文本域批量配置) -->
+            <div class="form-field">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <label style="margin-bottom: 0;">优选 IP 接口源配置 (多行批量输入):</label>
+                  <label style="display: inline-flex; align-items: center; gap: 5px; margin-bottom: 0; font-size: 12px; font-weight: 600; color: var(--text-title); cursor: pointer;">
+                    <input type="checkbox" id="form-cf-group-use-api" checked onchange="toggleCfApiSourcesState()" style="width: 15px; height: 15px; cursor: pointer;" />
+                    <span>启用 API 接口源拉取</span>
+                  </label>
+                </div>
                 <div style="display: flex; gap: 6px;">
                   <button type="button" class="btn-action btn-secondary" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="pasteClipboard('global-sources-text')">📋 粘贴</button>
                   <button type="button" class="btn-action btn-danger" style="height: 26px; font-size: 11px; padding: 0 8px;" onclick="clearInput('global-sources-text')">清空</button>
                 </div>
               </div>
-              <textarea id="global-sources-text" class="form-textarea" style="min-height: 140px; font-family: monospace; font-size: 12px; line-height: 1.6;" placeholder="CF-IPv4,https://www.cloudflare.com/ips-v4/&#10;CF-IPv6,https://www.cloudflare.com/ips-v6/&#10;CF官方,https://api.cloudflare.com/client/v4/ips&#10;优质反代,https://ipdb.api.030101.xyz/?type=bestproxy&country=true&#10;CFv4反代,https://ipdb.api.030101.xyz/?type=cfv4;proxy&#10;Wetest优选,https://www.wetest.vip/api/cf2dns/get_cloudflare_ip?key=o1zrmHAF&type=v4">${sources.map(s => (s.name && !s.name.startsWith('源-') && !s.name.startsWith('优选源') ? `${s.name},${s.url}` : s.url)).join('\n')}</textarea>
-              <div style="font-size: 12px; color: var(--text-muted); padding: 0 2px;">
-                <span>💡 一行一个接口源（格式：<code>名称,URL</code> 或单纯 <code>URL</code>）。原生兼容 Cloudflare 官方接口、IPDB 反代源与 Wetest 优选 API</span>
+              <textarea id="global-sources-text" class="form-textarea" style="min-height: 140px; font-family: monospace; font-size: 12px; line-height: 1.6;" placeholder="CF-IPv4,https://www.cloudflare.com/ips-v4/&#10;CF-IPv6,https://www.cloudflare.com/ips-v6/&#10;CF官方,https://api.cloudflare.com/client/v4/ips&#10;优质反代,https://ipdb.api.030101.xyz/?type=bestproxy&country=true&#10;CFv4反代,https://ipdb.api.030101.xyz/?type=cfv4;proxy&#10;Wetest优选,https://www.wetest.vip/api/cf2dns/get_cloudflare_ip?key=o1zrmHAF&type=v4">${sources.map(s => (s.content ? (s.name ? `${s.name},${s.content}` : s.content) : (s.name && !s.name.startsWith('源-') && !s.name.startsWith('优选源') ? `${s.name},${s.url}` : s.url))).join('\n')}</textarea>
+              <div id="cf-api-sources-hint" style="font-size: 12px; color: var(--text-muted); padding: 0 2px;">
+                <span>💡 一行一个接口源（格式：<code>名称,URL</code> 或单纯 <code>URL</code>，也支持直接填写 IP/域名）。如只需上方固定 IP/域名，可取消勾选“启用 API 接口源拉取”</span>
               </div>
             </div>
           </div>

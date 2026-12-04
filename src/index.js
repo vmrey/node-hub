@@ -40,7 +40,7 @@ import {
 } from './storage.js';
 import { encrypt, decrypt } from './cipherTool.js';
 import { createCaptchaPayload, verifyCaptcha } from './captcha.js';
-import { fetchIPsAndGenerateNodes, standardizeNodesText, parseVlessTemplate } from './nodes.js';
+import { fetchIPsAndGenerateNodes, standardizeNodesText, parseVlessTemplate, validateFixedHostsText } from './nodes.js';
 import { renderLoginPage, renderSetupNoticePage } from './views/loginView.js';
 import { renderDashboardPage } from './views/dashboardView.js';
 
@@ -671,17 +671,32 @@ export default {
       const format = url.searchParams.get('format') || 'base64';
       const groupBaseVless = (matchedCfGroup.baseVless && matchedCfGroup.baseVless.trim()) ? matchedCfGroup.baseVless.trim() : currentBaseVless;
 
-      // 确定优选源（若指定了 sources 则使用指定的，否则使用全部优选源）
-      let groupSources = sources;
-      if (Array.isArray(matchedCfGroup.sources) && matchedCfGroup.sources.length > 0) {
-        if (typeof matchedCfGroup.sources[0] === 'object') {
-          groupSources = matchedCfGroup.sources;
-        } else {
-          const targetIds = matchedCfGroup.sources.map(id => String(id).toLowerCase());
-          groupSources = sources.filter(s => s && s.id && targetIds.includes(String(s.id).toLowerCase()));
-          if (groupSources.length === 0) groupSources = sources;
+      // 确定优选源：优先注入分组固定 IP/域名，再根据开关决定是否拉取 API 优选源
+      const useApiSources = matchedCfGroup.useApiSources !== false;
+      let apiSources = [];
+      if (useApiSources) {
+        apiSources = sources;
+        if (Array.isArray(matchedCfGroup.sources) && matchedCfGroup.sources.length > 0) {
+          if (typeof matchedCfGroup.sources[0] === 'object') {
+            apiSources = matchedCfGroup.sources;
+          } else {
+            const targetIds = matchedCfGroup.sources.map(id => String(id).toLowerCase());
+            apiSources = sources.filter(s => s && s.id && targetIds.includes(String(s.id).toLowerCase()));
+            if (apiSources.length === 0) apiSources = sources;
+          }
         }
       }
+
+      const groupSources = [];
+      if (matchedCfGroup.fixedHosts && matchedCfGroup.fixedHosts.trim()) {
+        groupSources.push({
+          id: 'fixed_hosts',
+          name: '',
+          content: matchedCfGroup.fixedHosts.trim(),
+          enabled: true
+        });
+      }
+      groupSources.push(...apiSources);
 
       return await fetchIPsAndGenerateNodes(groupBaseVless, groupSources, format);
     }
@@ -983,12 +998,27 @@ export default {
             ))
           : [];
 
+        const rawFixedHosts = typeof body.fixedHosts === 'string' ? body.fixedHosts.trim() : '';
+        const fixedCheck = validateFixedHostsText(rawFixedHosts);
+        if (fixedCheck.invalidLines.length > 0) {
+          return authedJsonResponse({
+            error: `固定优选 IP/域名中存在无效条目: "${fixedCheck.invalidLines[0]}"（请填写合法的 IPv4 / IPv6 / CIDR / 域名，不支持 http(s):// 接口地址）`
+          }, 400);
+        }
+
+        const useApiSources = body.useApiSources !== false;
+        if (!useApiSources && !fixedCheck.validText) {
+          return authedJsonResponse({ error: '关闭 API 接口源时，请至少输入一个有效的固定优选 IP 或域名' }, 400);
+        }
+
         updated.push({
           id: targetId,
           name: targetName,
           maxViews: maxViews,
           views: newViews,
           baseVless: rawBaseVless,
+          fixedHosts: fixedCheck.validText,
+          useApiSources: useApiSources,
           sources: validatedSources,
           allowedCountries: groupAllowed
         });
@@ -1032,6 +1062,68 @@ export default {
       return authedJsonResponse({ success: true });
     }
 
+    // 辅助方法：规范化并展开优选源数组（同时支持 API URL 源与静态 IP/域名 content 源）
+    function normalizeSourceList(rawSources) {
+      if (!Array.isArray(rawSources)) return [];
+      const flatSources = [];
+      for (const s of rawSources) {
+        if (!s) continue;
+        if (s.content && typeof s.content === 'string' && s.content.trim()) {
+          flatSources.push({
+            id: (s.id || ('src_fixed_' + generateSecureRandomString(6))).toLowerCase().trim(),
+            name: typeof s.name === 'string' ? s.name.trim() : '',
+            content: s.content.trim(),
+            enabled: s.enabled !== false
+          });
+          continue;
+        }
+        if (!s.url) continue;
+        const u = String(s.url).trim();
+        const urlMatches = u.match(/https?:\/\/[^\s]+/gi);
+        if (urlMatches && urlMatches.length > 1) {
+          for (const singleUrl of urlMatches) {
+            flatSources.push({ ...s, url: singleUrl, id: '' });
+          }
+        } else {
+          flatSources.push(s);
+        }
+      }
+
+      return flatSources
+        .filter(s => s && (
+          (s.content && typeof s.content === 'string' && s.content.trim()) ||
+          (s.url && isValidPublicUrl(s.url.trim()))
+        ))
+        .map((s, idx) => {
+          if (s.content) {
+            return {
+              id: (s.id || ('src_' + (idx + 1))).toLowerCase().trim(),
+              name: s.name || '',
+              content: s.content.trim(),
+              enabled: s.enabled !== false
+            };
+          }
+          const u = s.url.trim();
+          let defaultName = '优选源 ' + (idx + 1);
+          if (u.includes('ips-v4')) defaultName = 'Cloudflare IPv4';
+          else if (u.includes('ips-v6')) defaultName = 'Cloudflare IPv6';
+          else if (u.includes('client/v4/ips')) defaultName = 'Cloudflare 官方 IP';
+          else if (u.includes('ipdb.api.030101.xyz')) {
+            if (u.includes('bestproxy')) defaultName = 'IPDB 优质反代';
+            else if (u.includes('cfv4')) defaultName = 'IPDB CFv4反代';
+            else defaultName = 'IPDB 优选 IP';
+          } else if (u.includes('wetest.vip')) {
+            defaultName = 'Wetest 优选 IP';
+          }
+          return {
+            id: (s.id || ('src_' + (idx + 1))).toLowerCase().trim(),
+            name: s.name || defaultName,
+            url: u,
+            enabled: s.enabled !== false
+          };
+        });
+    }
+
     // ==========================================================
     // 路由 8: 管理接口 - 批量或单条保存优选源 (/api/sources)
     // ==========================================================
@@ -1041,41 +1133,7 @@ export default {
         const body = await request.json();
         // 支持批量传递 { sources: [...] }
         if (body.sources && Array.isArray(body.sources)) {
-          // 预处理：若单个 source 包含多个以空白符分隔的 URL，自动拆分为多条
-          const flatSources = [];
-          for (const s of body.sources) {
-            if (!s || !s.url) continue;
-            const u = String(s.url).trim();
-            const urlMatches = u.match(/https?:\/\/[^\s]+/gi);
-            if (urlMatches && urlMatches.length > 1) {
-              for (const singleUrl of urlMatches) {
-                flatSources.push({ ...s, url: singleUrl, id: '' });
-              }
-            } else {
-              flatSources.push(s);
-            }
-          }
-
-          const validated = flatSources.filter(s => s && s.url && isValidPublicUrl(s.url.trim())).map((s, idx) => {
-            const u = s.url.trim();
-            let defaultName = '优选源 ' + (idx + 1);
-            if (u.includes('ips-v4')) defaultName = 'Cloudflare IPv4';
-            else if (u.includes('ips-v6')) defaultName = 'Cloudflare IPv6';
-            else if (u.includes('client/v4/ips')) defaultName = 'Cloudflare 官方 IP';
-            else if (u.includes('ipdb.api.030101.xyz')) {
-              if (u.includes('bestproxy')) defaultName = 'IPDB 优质反代';
-              else if (u.includes('cfv4')) defaultName = 'IPDB CFv4反代';
-              else defaultName = 'IPDB 优选 IP';
-            } else if (u.includes('wetest.vip')) {
-              defaultName = 'Wetest 优选 IP';
-            }
-            return {
-              id: (s.id || ('src_' + (idx + 1))).toLowerCase().trim(),
-              name: s.name || defaultName,
-              url: u,
-              enabled: s.enabled !== false
-            };
-          });
+          const validated = normalizeSourceList(body.sources);
           await saveSources(env, validated);
           return authedJsonResponse({ success: true, count: validated.length });
         }
@@ -1150,22 +1208,41 @@ export default {
           }, 400);
         }
 
-        let testSources = sources;
-        if (Array.isArray(body.sources) && body.sources.length > 0) {
-          const flat = [];
-          for (const s of body.sources) {
-            if (!s || !s.url) continue;
-            const u = String(s.url).trim();
-            const urlMatches = u.match(/https?:\/\/[^\s]+/gi);
-            if (urlMatches && urlMatches.length > 1) {
-              for (const singleUrl of urlMatches) {
-                flat.push({ ...s, url: singleUrl });
-              }
-            } else {
-              flat.push(s);
-            }
+        const rawFixedHosts = typeof body.fixedHosts === 'string' ? body.fixedHosts.trim() : '';
+        const fixedCheck = validateFixedHostsText(rawFixedHosts);
+        if (fixedCheck.invalidLines.length > 0) {
+          return authedJsonResponse({
+            success: false,
+            content: `固定优选 IP/域名中存在无效条目: "${fixedCheck.invalidLines[0]}"`
+          }, 400);
+        }
+
+        const useApiSources = body.useApiSources !== false;
+        let apiSources = [];
+        if (useApiSources) {
+          if (Array.isArray(body.sources) && body.sources.length > 0) {
+            apiSources = normalizeSourceList(body.sources);
+          } else {
+            apiSources = sources;
           }
-          testSources = flat;
+        }
+
+        const testSources = [];
+        if (fixedCheck.validText) {
+          testSources.push({
+            id: 'fixed_hosts',
+            name: '',
+            content: fixedCheck.validText,
+            enabled: true
+          });
+        }
+        testSources.push(...apiSources);
+
+        if (testSources.length === 0) {
+          return authedJsonResponse({
+            success: false,
+            content: '请至少填写一个固定优选 IP/域名，或启用并配置优选 API 接口源'
+          }, 400);
         }
 
         const res = await fetchIPsAndGenerateNodes(testBase, testSources, 'raw');

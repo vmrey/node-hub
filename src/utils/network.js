@@ -2,16 +2,68 @@
 // 项目全局网络、IP与域名相关处理辅助工具库
 
 /**
+ * 校验是否为合法的 IPv4 地址（4 段 0~255）
+ */
+export function isValidIPv4(ip) {
+  if (!ip || typeof ip !== 'string') return false;
+  const parts = ip.trim().split('.');
+  if (parts.length !== 4) return false;
+  return parts.every(p => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255 && String(Number(p)) === p);
+}
+
+/**
+ * 校验是否为合法的 IPv6 地址（支持 :: 压缩格式与方括号包裹）
+ */
+export function isValidIPv6(ip) {
+  if (!ip || typeof ip !== 'string') return false;
+  const clean = ip.trim().replace(/^\[|\]$/g, '');
+  if (!clean.includes(':') || !/^[0-9a-fA-F:]+$/.test(clean)) return false;
+  if (clean.includes(':::')) return false;
+  const doubleColons = clean.match(/::/g);
+  if (doubleColons && doubleColons.length > 1) return false;
+  const parts = clean.split('::');
+  const left = parts[0] ? parts[0].split(':') : [];
+  const right = parts[1] ? parts[1].split(':') : [];
+  const totalGroups = left.length + right.length;
+  if (doubleColons) {
+    if (totalGroups > 7) return false;
+  } else if (totalGroups !== 8) {
+    return false;
+  }
+  return [...left, ...right].every(seg => /^[0-9a-fA-F]{1,4}$/.test(seg));
+}
+
+/**
+ * 校验是否为合法的域名（至少包含一段点分隔，且顶级域名非纯数字）
+ */
+export function isValidDomain(host) {
+  if (!host || typeof host !== 'string') return false;
+  const clean = host.trim();
+  if (clean.length > 253 || !clean.includes('.')) return false;
+  const labels = clean.split('.');
+  if (labels.some(l => !l || l.length > 63 || !/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(l))) {
+    return false;
+  }
+  if (/^\d+$/.test(labels[labels.length - 1])) return false;
+  return true;
+}
+
+/**
+ * 校验解析后的目标主机名是否为合法的 IPv4、IPv6 或域名
+ */
+export function isValidTargetHost(host) {
+  if (!host || typeof host !== 'string') return false;
+  const clean = host.trim().replace(/^\[|\]$/g, '');
+  return isValidIPv4(clean) || isValidIPv6(clean) || isValidDomain(clean);
+}
+
+/**
  * 判断指定字符串是否为合法的 IP 地址（同时支持 IPv4 与 IPv6）
  */
 export function isIpAddress(host) {
   if (!host || typeof host !== 'string') return false;
   const clean = host.trim().replace(/^\[|\]$/g, '');
-  // IPv4 地址校验
-  if (/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})$/.test(clean)) return true;
-  // IPv6 地址校验（至少包含两个冒号）
-  if ((clean.match(/:/g) || []).length >= 2) return true;
-  return false;
+  return isValidIPv4(clean) || isValidIPv6(clean);
 }
 
 /**
@@ -67,15 +119,20 @@ export function parseHostAndPort(rawHost, defaultPort = '') {
       let inner = bracketMatch[1].trim();
       if (bracketMatch[2]) port = bracketMatch[2];
       if (inner.includes('/')) {
+        const prefix = parseInt(inner.split('/')[1], 10);
+        if (isNaN(prefix) || prefix < 0 || prefix > 128) return null;
         inner = resolveIpv6Cidr(inner);
       }
       return { host: `[${inner}]`, port };
     }
+    return null;
   }
 
   // 2. IPv4 带 CIDR（如 173.245.48.0/20 或 173.245.48.0/20:443）
   const ipv4CidrMatch = clean.match(/^((?:[0-9]{1,3}\.){3}[0-9]{1,3})\/(\d{1,2})(?::(\d+))?$/);
   if (ipv4CidrMatch) {
+    const prefix = parseInt(ipv4CidrMatch[2], 10);
+    if (isNaN(prefix) || prefix < 0 || prefix > 32) return null;
     let ip = ipv4CidrMatch[1];
     if (ipv4CidrMatch[3]) port = ipv4CidrMatch[3];
     // 若网段基址以 .0 结尾，智能转换为该网段首个可用主机地址 .1（确保客户端套接字握手兼容）
@@ -87,11 +144,14 @@ export function parseHostAndPort(rawHost, defaultPort = '') {
   if (clean.includes(':') && clean.includes('/')) {
     const ipv6CidrMatch = clean.match(/^([a-fA-F0-9:]+)\/(\d{1,3})(?::(\d+))?$/);
     if (ipv6CidrMatch) {
+      const prefix = parseInt(ipv6CidrMatch[2], 10);
+      if (isNaN(prefix) || prefix < 0 || prefix > 128) return null;
       let ip = ipv6CidrMatch[1];
       if (ipv6CidrMatch[3]) port = ipv6CidrMatch[3];
       ip = resolveIpv6Cidr(ip);
       return { host: `[${ip}]`, port };
     }
+    return null;
   }
 
   // 4. 标准 IPv4 格式（如 1.1.1.1:443 或 1.1.1.1）

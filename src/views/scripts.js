@@ -402,6 +402,7 @@ async function pasteClipboard(id) {
     if (text) {
       document.getElementById(id).value = text.trim();
       updateNodeStats();
+      if (typeof updateCfFixedHostsStats === 'function') updateCfFixedHostsStats();
       showToast('已成功粘贴剪贴板内容！', 'success');
     } else {
       showToast('剪贴板为空！', 'info');
@@ -422,6 +423,7 @@ async function clearInput(id) {
   if (confirmed) {
     document.getElementById(id).value = '';
     updateNodeStats();
+    if (typeof updateCfFixedHostsStats === 'function') updateCfFixedHostsStats();
     showToast('已清空内容', 'info');
   }
 }
@@ -566,6 +568,148 @@ async function deleteGroup(id) {
 // ==========================================
 // CF 优选订阅组模态窗口及提交管理
 // ==========================================
+function updateCfFixedHostsStats() {
+  const textarea = document.getElementById('form-cf-group-fixed-hosts');
+  const statsEl = document.getElementById('cf-fixed-hosts-stats');
+  if (!textarea || !statsEl) return;
+  const val = textarea.value || '';
+  const charCount = val.length;
+  const lines = val ? val.split('\\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !l.startsWith('//') && !l.startsWith(';')).length : 0;
+  statsEl.innerText = charCount + ' 个字符 | ' + lines + ' 行';
+}
+
+function toggleCfApiSourcesState() {
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  const sourcesEl = document.getElementById('global-sources-text');
+  const hintEl = document.getElementById('cf-api-sources-hint');
+  if (!useApiEl || !sourcesEl) return;
+  const enabled = useApiEl.checked;
+  sourcesEl.style.opacity = enabled ? '1' : '0.5';
+  if (hintEl) {
+    hintEl.innerHTML = enabled
+      ? '<span>💡 一行一个接口源（格式：<code>名称,URL</code> 或单纯 <code>URL</code>，也支持直接填写 IP/域名）。如只需上方固定 IP/域名，可取消勾选“启用 API 接口源拉取”</span>'
+      : '<span style="color: #7e22ce; font-weight: 600;">🎯 当前已关闭 API 拉取：仅使用上方“固定优选 IP / 域名”生成节点，不请求外部接口。</span>';
+  }
+}
+
+function isValidDomainOrHostToken(rawToken) {
+  if (!rawToken || typeof rawToken !== 'string') return false;
+  let clean = rawToken.trim();
+  if (!clean || /^https?:\\/\\//i.test(clean) || clean.includes('://')) return false;
+  // 去除端口（IPv6 [::]:port 或 host:port）
+  if (clean.startsWith('[')) {
+    const m = clean.match(/^\\[([^\\]]+)\\](?::(\\d+))?$/);
+    if (!m) return false;
+    if (m[2] && (parseInt(m[2], 10) <= 0 || parseInt(m[2], 10) > 65535)) return false;
+    clean = m[1];
+  } else if (!clean.includes(':') || (clean.match(/:/g) || []).length === 1) {
+    const colonIdx = clean.lastIndexOf(':');
+    if (colonIdx !== -1) {
+      const portStr = clean.slice(colonIdx + 1);
+      if (!/^\\d+$/.test(portStr) || parseInt(portStr, 10) <= 0 || parseInt(portStr, 10) > 65535) return false;
+      clean = clean.slice(0, colonIdx);
+    }
+  }
+  if (isValidIPOrCIDR(clean)) return true;
+  if (clean.length > 253 || !clean.includes('.')) return false;
+  const labels = clean.split('.');
+  if (labels.some(l => !l || l.length > 63 || !/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(l))) return false;
+  if (/^\\d+$/.test(labels[labels.length - 1])) return false;
+  return true;
+}
+
+function formatSourceLine(s) {
+  if (!s) return '';
+  if (s.content) {
+    return s.name ? (s.name + ',' + s.content) : s.content;
+  }
+  return (s.name && !s.name.startsWith('源-') && !s.name.startsWith('优选源')) ? (s.name + ',' + s.url) : (s.url || '');
+}
+
+function parseGlobalSourcesText(rawText, isTestMode = false) {
+  const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
+  const expandedLines = [];
+  for (const l of rawLines) {
+    const urlMatches = l.match(/https?:\\/\\/[^\\s]+/gi);
+    if (urlMatches && urlMatches.length > 1 && !l.includes(',')) {
+      urlMatches.forEach(u => expandedLines.push(u));
+    } else {
+      expandedLines.push(l);
+    }
+  }
+
+  const parsedSources = [];
+  let counter = 1;
+
+  for (const line of expandedLines) {
+    if (line.startsWith('#') || line.startsWith('//') || line.startsWith(';')) continue;
+    let srcName = '';
+    let srcTarget = '';
+
+    if (line.includes(',')) {
+      const parts = line.split(',');
+      // 兼容 IP,端口,备注 格式
+      if (parts.length >= 2 && /^\\d+$/.test(parts[1].trim()) && isValidDomainOrHostToken(parts[0].trim())) {
+        srcTarget = line;
+      } else {
+        srcName = parts[0].trim();
+        srcTarget = parts.slice(1).join(',').trim();
+      }
+    } else {
+      srcTarget = line.trim();
+    }
+
+    if (srcTarget.startsWith('http://') || srcTarget.startsWith('https://')) {
+      let srcId = isTestMode ? ('test_src_' + counter) : '';
+      if (!isTestMode) {
+        const existing = allSourcesData.find(s => s.url === srcTarget);
+        if (existing) {
+          srcId = existing.id;
+          if (!srcName) srcName = existing.name;
+        } else {
+          srcId = 'src_' + counter + '_' + generateRandomString(6).toLowerCase();
+        }
+      }
+      if (!srcName) {
+        if (srcTarget.includes('ips-v4')) srcName = 'Cloudflare IPv4';
+        else if (srcTarget.includes('ips-v6')) srcName = 'Cloudflare IPv6';
+        else if (srcTarget.includes('client/v4/ips')) srcName = 'Cloudflare 官方 IP';
+        else if (srcTarget.includes('ipdb.api.030101.xyz')) {
+          if (srcTarget.includes('bestproxy')) srcName = 'IPDB 优质反代';
+          else if (srcTarget.includes('cfv4')) srcName = 'IPDB CFv4反代';
+          else srcName = 'IPDB 优选 IP';
+        } else if (srcTarget.includes('wetest.vip')) {
+          srcName = 'Wetest 优选 IP';
+        } else srcName = '优选源 ' + counter;
+      }
+      parsedSources.push({
+        id: srcId.toLowerCase(),
+        name: srcName || ('优选源 ' + counter),
+        url: srcTarget,
+        enabled: true
+      });
+      counter++;
+    } else {
+      // 检查是否为直接填写的固定 IP / CIDR / 域名（支持 #备注、逗号/空格分隔端口）
+      const hostOnly = srcTarget.split('#')[0].split(',')[0].trim().split(/\\s+/)[0].trim();
+      if (isValidDomainOrHostToken(hostOnly)) {
+        const srcId = isTestMode
+          ? ('test_fixed_' + counter)
+          : ('src_fixed_' + counter + '_' + generateRandomString(6).toLowerCase());
+        parsedSources.push({
+          id: srcId.toLowerCase(),
+          name: srcName || '',
+          content: srcTarget,
+          enabled: true
+        });
+        counter++;
+      }
+    }
+  }
+
+  return parsedSources;
+}
+
 function openAddCfGroupModal() {
   document.getElementById('modal-cf-group-title').innerText = '添加新 CF 优选订阅';
   document.getElementById('form-cf-group-id').value = generateRandomString(12, 33).toLowerCase();
@@ -574,10 +718,16 @@ function openAddCfGroupModal() {
   const countryEl = document.getElementById('form-cf-group-allowed-countries');
   if (countryEl) countryEl.value = '';
   document.getElementById('form-cf-group-base').value = '';
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  if (fixedHostsEl) fixedHostsEl.value = '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  if (useApiEl) useApiEl.checked = true;
   const sourcesTextEl = document.getElementById('global-sources-text');
   if (sourcesTextEl) {
-    sourcesTextEl.value = allSourcesData.map(s => (s.name && !s.name.startsWith('源-') && !s.name.startsWith('优选源') ? (s.name + ',' + s.url) : s.url)).join('\\n');
+    sourcesTextEl.value = allSourcesData.map(formatSourceLine).filter(Boolean).join('\\n');
   }
+  toggleCfApiSourcesState();
+  updateCfFixedHostsStats();
   document.getElementById('cf-group-modal').classList.add('active');
 }
 
@@ -590,11 +740,17 @@ function openEditCfGroupModal(id) {
   const countryEl = document.getElementById('form-cf-group-allowed-countries');
   if (countryEl) countryEl.value = (target && Array.isArray(target.allowedCountries)) ? target.allowedCountries.join(', ') : '';
   document.getElementById('form-cf-group-base').value = target ? (target.baseVless || '') : '';
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  if (fixedHostsEl) fixedHostsEl.value = target ? (target.fixedHosts || '') : '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  if (useApiEl) useApiEl.checked = target ? (target.useApiSources !== false) : true;
   
   const sourcesTextEl = document.getElementById('global-sources-text');
   if (sourcesTextEl) {
-    sourcesTextEl.value = allSourcesData.map(s => (s.name && !s.name.startsWith('源-') && !s.name.startsWith('优选源') ? (s.name + ',' + s.url) : s.url)).join('\\n');
+    sourcesTextEl.value = allSourcesData.map(formatSourceLine).filter(Boolean).join('\\n');
   }
+  toggleCfApiSourcesState();
+  updateCfFixedHostsStats();
   document.getElementById('cf-group-modal').classList.add('active');
 }
 
@@ -643,70 +799,24 @@ async function submitCfGroupForm(e) {
     }
   }
 
-  // 1. 如果在弹窗内编辑了优选源文本域，一并同步保存优选源
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  const fixedHosts = fixedHostsEl ? fixedHostsEl.value.trim() : '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  const useApiSources = useApiEl ? useApiEl.checked : true;
+
+  if (!useApiSources && !fixedHosts) {
+    showToast('已关闭 API 接口源拉取，请至少填写一个固定优选 IP 或域名！', 'error');
+    return;
+  }
+
+  // 1. 仅在开启 API 接口源拉取且文本域非空时同步保存优选源
   const sourcesTextEl = document.getElementById('global-sources-text');
-  if (sourcesTextEl) {
+  if (useApiSources && sourcesTextEl) {
     const rawText = sourcesTextEl.value.trim();
     if (rawText) {
-      // 兼容多行换行以及单行内以空格、分号等分隔的多个 URL
-      const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
-      const expandedLines = [];
-      for (const l of rawLines) {
-        const urlMatches = l.match(/https?:\\/\\/[^\\s]+/gi);
-        if (urlMatches && urlMatches.length > 1 && !l.includes(',')) {
-          urlMatches.forEach(u => expandedLines.push(u));
-        } else {
-          expandedLines.push(l);
-        }
-      }
-      const parsedSources = [];
-      let counter = 1;
-
-      for (const line of expandedLines) {
-        let srcName = '';
-        let srcUrl = '';
-        let srcId = '';
-
-        if (line.includes(',')) {
-          const parts = line.split(',');
-          srcName = parts[0].trim();
-          srcUrl = parts.slice(1).join(',').trim();
-        } else {
-          srcUrl = line.trim();
-        }
-
-        if (srcUrl.startsWith('http://') || srcUrl.startsWith('https://')) {
-          const existing = allSourcesData.find(s => s.url === srcUrl);
-          if (existing) {
-            srcId = existing.id;
-            if (!srcName) srcName = existing.name;
-          } else {
-            srcId = 'src_' + counter + '_' + generateRandomString(6).toLowerCase();
-            if (!srcName) {
-              if (srcUrl.includes('ips-v4')) srcName = 'Cloudflare IPv4';
-              else if (srcUrl.includes('ips-v6')) srcName = 'Cloudflare IPv6';
-              else if (srcUrl.includes('client/v4/ips')) srcName = 'Cloudflare 官方 IP';
-              else if (srcUrl.includes('ipdb.api.030101.xyz')) {
-                if (srcUrl.includes('bestproxy')) srcName = 'IPDB 优质反代';
-                else if (srcUrl.includes('cfv4')) srcName = 'IPDB CFv4反代';
-                else srcName = 'IPDB 优选 IP';
-              } else if (srcUrl.includes('wetest.vip')) {
-                srcName = 'Wetest 优选 IP';
-              } else srcName = '优选源 ' + counter;
-            }
-          }
-          parsedSources.push({
-            id: srcId.toLowerCase(),
-            name: srcName || ('优选源 ' + counter),
-            url: srcUrl,
-            enabled: true
-          });
-          counter++;
-        }
-      }
-
+      const parsedSources = parseGlobalSourcesText(rawText, false);
       if (parsedSources.length === 0) {
-        showToast('优选源配置中未识别到有效的 http:// 或 https:// 接口地址！', 'error');
+        showToast('优选源配置中未识别到有效的接口 URL 或 IP/域名！', 'error');
         return;
       }
 
@@ -726,7 +836,7 @@ async function submitCfGroupForm(e) {
     const res = await fetch('/api/cf-groups', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, name, maxViews, baseVless, sources: [], allowedCountries })
+      body: JSON.stringify({ id, name, maxViews, baseVless, fixedHosts, useApiSources, sources: [], allowedCountries })
     });
 
     if (res.ok) {
@@ -871,61 +981,19 @@ function copyTestResultContent() {
   copyStringToClipboard(content, '已成功复制全部生成节点到剪贴板！');
 }
 
-// 1. 在弹窗抽屉内测试当前编辑的模板节点与优选源
+// 1. 在弹窗抽屉内测试当前编辑的模板节点、固定 IP/域名与优选源
 async function testModalCfNodes() {
   const baseVless = document.getElementById('form-cf-group-base').value.trim();
+  const fixedHostsEl = document.getElementById('form-cf-group-fixed-hosts');
+  const fixedHosts = fixedHostsEl ? fixedHostsEl.value.trim() : '';
+  const useApiEl = document.getElementById('form-cf-group-use-api');
+  const useApiSources = useApiEl ? useApiEl.checked : true;
   const rawText = document.getElementById('global-sources-text').value.trim();
-  if (!rawText) {
-    showToast('请先在文本框中配置至少一个优选源！', 'error');
+
+  const parsedSources = (useApiSources && rawText) ? parseGlobalSourcesText(rawText, true) : [];
+  if (!fixedHosts && (!useApiSources || parsedSources.length === 0)) {
+    showToast('请先填写至少一个固定优选 IP/域名，或启用并配置优选 API 接口源！', 'error');
     return;
-  }
-
-  // 兼容多行换行以及单行内以空格、分号等分隔的多个 URL
-  const rawLines = rawText.replace(/\\r\\n|\\r/g, '\\n').split('\\n').map(l => l.trim()).filter(Boolean);
-  const expandedLines = [];
-  for (const l of rawLines) {
-    const urlMatches = l.match(/https?:\\/\\/[^\\s]+/gi);
-    if (urlMatches && urlMatches.length > 1 && !l.includes(',')) {
-      urlMatches.forEach(u => expandedLines.push(u));
-    } else {
-      expandedLines.push(l);
-    }
-  }
-
-  const parsedSources = [];
-  let counter = 1;
-
-  for (const line of expandedLines) {
-    let srcName = '';
-    let srcUrl = '';
-    if (line.includes(',')) {
-      const parts = line.split(',');
-      srcName = parts[0].trim();
-      srcUrl = parts.slice(1).join(',').trim();
-    } else {
-      srcUrl = line.trim();
-    }
-    if (srcUrl.startsWith('http://') || srcUrl.startsWith('https://')) {
-      if (!srcName) {
-        if (srcUrl.includes('ips-v4')) srcName = 'Cloudflare IPv4';
-        else if (srcUrl.includes('ips-v6')) srcName = 'Cloudflare IPv6';
-        else if (srcUrl.includes('client/v4/ips')) srcName = 'Cloudflare 官方 IP';
-        else if (srcUrl.includes('ipdb.api.030101.xyz')) {
-          if (srcUrl.includes('bestproxy')) srcName = 'IPDB 优质反代';
-          else if (srcUrl.includes('cfv4')) srcName = 'IPDB CFv4反代';
-          else srcName = 'IPDB 优选 IP';
-        } else if (srcUrl.includes('wetest.vip')) {
-          srcName = 'Wetest 优选 IP';
-        } else srcName = '优选源 ' + counter;
-      }
-      parsedSources.push({
-        id: 'test_src_' + counter,
-        name: srcName,
-        url: srcUrl,
-        enabled: true
-      });
-      counter++;
-    }
   }
 
   const btn = document.getElementById('btn-test-modal-nodes');
@@ -934,11 +1002,11 @@ async function testModalCfNodes() {
   btn.disabled = true;
 
   try {
-    showToast('正在并发抓取优选源并生成节点...', 'info', 1800);
+    showToast(useApiSources ? '正在并发抓取优选源并生成节点...' : '正在根据固定 IP/域名生成节点...', 'info', 1800);
     const res = await fetch('/api/test-cf-nodes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseVless, sources: parsedSources })
+      body: JSON.stringify({ baseVless, fixedHosts, useApiSources, sources: parsedSources })
     });
 
     const data = await res.json();
@@ -965,6 +1033,8 @@ async function testCfGroup(id) {
   const target = allCfGroupsData.find(g => g.id.toLowerCase() === String(id).toLowerCase());
   const name = target ? target.name : id;
   const baseVless = target ? (target.baseVless || '') : '';
+  const fixedHosts = target ? (target.fixedHosts || '') : '';
+  const useApiSources = target ? (target.useApiSources !== false) : true;
   const sources = target && Array.isArray(target.sources) ? target.sources : [];
 
   showToast('正在测试【' + name + '】优选节点生成...', 'info', 1800);
@@ -972,7 +1042,7 @@ async function testCfGroup(id) {
     const res = await fetch('/api/test-cf-nodes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseVless, sources })
+      body: JSON.stringify({ baseVless, fixedHosts, useApiSources, sources })
     });
 
     const data = await res.json();
